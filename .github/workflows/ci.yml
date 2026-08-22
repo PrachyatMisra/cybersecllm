@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Syntax & Compilation Check
+        run: |
+          python -m py_compile main_app.py config.py graph_builder.py attack_path_analyzer.py hybrid_retriever.py llm_generator.py llm_entity_extractor.py mitre_attack_ingest_complete.py pdf_ingest.py youtube_ingest.py neo4j_handler_complete.py
+
+      - name: Validate Sample Graph JSON
+        run: |
+          python -c "import json; data=json.load(open('graph_data_3d.json')); assert len(data['nodes']) > 0 and len(data['links']) > 0; print('Sample graph verified with', len(data['nodes']), 'nodes and', len(data['links']), 'links.')"
