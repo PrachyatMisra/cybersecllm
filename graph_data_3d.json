@@ -1,0 +1,397 @@
+{
+  "nodes": [
+    {
+      "id": "TA0001",
+      "name": "Initial Access",
+      "label": "Tactic",
+      "description": "Tactics used by adversaries to gain an initial foothold within a network."
+    },
+    {
+      "id": "TA0002",
+      "name": "Execution",
+      "label": "Tactic",
+      "description": "Techniques that result in adversary-controlled code running on a local or remote system."
+    },
+    {
+      "id": "TA0003",
+      "name": "Persistence",
+      "label": "Tactic",
+      "description": "Techniques that adversaries use to keep access across restarts and credential changes."
+    },
+    {
+      "id": "TA0004",
+      "name": "Privilege Escalation",
+      "label": "Tactic",
+      "description": "Techniques adversaries use to gain higher-level permissions on a system or network."
+    },
+    {
+      "id": "TA0005",
+      "name": "Defense Evasion",
+      "label": "Tactic",
+      "description": "Techniques adversaries use to avoid detection throughout their compromise."
+    },
+    {
+      "id": "TA0006",
+      "name": "Credential Access",
+      "label": "Tactic",
+      "description": "Techniques for stealing credentials like account names and passwords."
+    },
+    {
+      "id": "TA0007",
+      "name": "Discovery",
+      "label": "Tactic",
+      "description": "Techniques an adversary may use to gain knowledge about the system and internal network."
+    },
+    {
+      "id": "TA0008",
+      "name": "Lateral Movement",
+      "label": "Tactic",
+      "description": "Techniques adversaries use to extend their access to other systems."
+    },
+    {
+      "id": "TA0010",
+      "name": "Exfiltration",
+      "label": "Tactic",
+      "description": "Techniques adversaries use to steal data from your network."
+    },
+    {
+      "id": "TA0040",
+      "name": "Impact",
+      "label": "Tactic",
+      "description": "Techniques adversaries use to disrupt, destroy, or compromise system and data availability."
+    },
+    {
+      "id": "T1566",
+      "name": "Phishing",
+      "label": "Technique",
+      "description": "Adversaries send messages to gain access to victim systems via deceptive attachments or links."
+    },
+    {
+      "id": "T1566.001",
+      "name": "Spearphishing Attachment",
+      "label": "Technique",
+      "description": "Targeted email with a malicious attachment designed to execute malware."
+    },
+    {
+      "id": "T1566.002",
+      "name": "Spearphishing Link",
+      "label": "Technique",
+      "description": "Adversaries send spearphishing emails with malicious links to credential capture portals."
+    },
+    {
+      "id": "T1190",
+      "name": "Exploit Public-Facing Application",
+      "label": "Technique",
+      "description": "Adversaries exploit vulnerabilities in Internet-facing software to gain access."
+    },
+    {
+      "id": "T1059",
+      "name": "Command and Scripting Interpreter",
+      "label": "Technique",
+      "description": "Adversaries abuse command interpreters such as PowerShell or Bash to execute arbitrary commands."
+    },
+    {
+      "id": "T1059.001",
+      "name": "PowerShell Execution",
+      "label": "Technique",
+      "description": "Abuse of PowerShell commands and scripts for payload execution and in-memory loading."
+    },
+    {
+      "id": "T1078",
+      "name": "Valid Accounts",
+      "label": "Technique",
+      "description": "Adversaries obtain and abuse credentials of existing domain or local accounts."
+    },
+    {
+      "id": "T1003",
+      "name": "OS Credential Dumping",
+      "label": "Technique",
+      "description": "Adversaries dump credentials from LSASS memory, SAM, or shadow copies."
+    },
+    {
+      "id": "T1003.001",
+      "name": "LSASS Memory Dumping",
+      "label": "Technique",
+      "description": "Extracting plaintext passwords and Kerberos tickets directly from LSASS memory space."
+    },
+    {
+      "id": "T1021",
+      "name": "Remote Services",
+      "label": "Technique",
+      "description": "Adversaries use valid remote access services such as RDP, SSH, or SMB."
+    },
+    {
+      "id": "T1486",
+      "name": "Data Encrypted for Impact",
+      "label": "Technique",
+      "description": "Adversaries encrypt data on target systems to interrupt availability and demand ransom."
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "label": "Technique",
+      "description": "Adversaries steal data by transferring it over the existing command and control channel."
+    },
+    {
+      "id": "G0007",
+      "name": "APT28 (Fancy Bear)",
+      "label": "ThreatGroup",
+      "description": "Cyber espionage group attributed to Russia GRU Main Directorate of General Staff."
+    },
+    {
+      "id": "G0016",
+      "name": "APT29 (Cozy Bear)",
+      "label": "ThreatGroup",
+      "description": "Threat group attributed to Russia Foreign Intelligence Service (SVR)."
+    },
+    {
+      "id": "G0032",
+      "name": "Lazarus Group",
+      "label": "ThreatGroup",
+      "description": "State-sponsored cyber threat group attributed to the North Korean government."
+    },
+    {
+      "id": "G0067",
+      "name": "FIN7",
+      "label": "ThreatGroup",
+      "description": "Financially motivated threat group targeting retail, restaurant, and hospitality sectors."
+    },
+    {
+      "id": "G0102",
+      "name": "Wizard Spider",
+      "label": "ThreatGroup",
+      "description": "Russia-based cybercriminal group behind Ryuk ransomware and Conti operations."
+    },
+    {
+      "id": "S0154",
+      "name": "Cobalt Strike",
+      "label": "Tool",
+      "description": "Commercial adversary simulation tool widely abused by red teams and ransomware operators."
+    },
+    {
+      "id": "S0002",
+      "name": "Mimikatz",
+      "label": "Tool",
+      "description": "Post-exploitation credential extractor capable of retrieving plaintext passwords and Kerberos tickets."
+    },
+    {
+      "id": "S0446",
+      "name": "Ryuk",
+      "label": "Malware",
+      "description": "Targeted ransomware used against large enterprise networks."
+    },
+    {
+      "id": "S0609",
+      "name": "DarkSide",
+      "label": "Malware",
+      "description": "Ransomware-as-a-service strain responsible for critical infrastructure disruption."
+    },
+    {
+      "id": "S0366",
+      "name": "WannaCry",
+      "label": "Malware",
+      "description": "Ransomware worm leveraging EternalBlue exploit for rapid autonomous propagation."
+    },
+    {
+      "id": "CVE-2021-44228",
+      "name": "Log4Shell (RCE)",
+      "label": "CVE",
+      "description": "Critical remote code execution vulnerability in Apache Log4j2 JNDI parser."
+    },
+    {
+      "id": "CVE-2023-34362",
+      "name": "MOVEit Transfer SQLi",
+      "label": "CVE",
+      "description": "SQL injection vulnerability in Progress MOVEit Transfer leading to unauthorized access and RCE."
+    },
+    {
+      "id": "CVE-2020-1472",
+      "name": "Zerologon",
+      "label": "CVE",
+      "description": "Privilege escalation flaw in Netlogon cryptographic authentication mechanism."
+    },
+    {
+      "id": "CVE-2017-0144",
+      "name": "EternalBlue (SMBv1)",
+      "label": "CVE",
+      "description": "SMB remote code execution vulnerability in Windows SMBv1 server."
+    }
+  ],
+  "links": [
+    {
+      "source": "T1566",
+      "target": "TA0001",
+      "label": "PART_OF_TACTIC"
+    },
+    {
+      "source": "T1566.001",
+      "target": "T1566",
+      "label": "SUBTECHNIQUE_OF"
+    },
+    {
+      "source": "T1566.002",
+      "target": "T1566",
+      "label": "SUBTECHNIQUE_OF"
+    },
+    {
+      "source": "T1190",
+      "target": "TA0001",
+      "label": "PART_OF_TACTIC"
+    },
+    {
+      "source": "T1059",
+      "target": "TA0002",
+      "label": "PART_OF_TACTIC"
+    },
+    {
+      "source": "T1059.001",
+      "target": "T1059",
+      "label": "SUBTECHNIQUE_OF"
+    },
+    {
+      "source": "T1078",
+      "target": "TA0003",
+      "label": "PART_OF_TACTIC"
+    },
+    {
+      "source": "T1078",
+      "target": "TA0004",
+      "label": "PART_OF_TACTIC"
+    },
+    {
+      "source": "T1003",
+      "target": "TA0006",
+      "label": "PART_OF_TACTIC"
+    },
+    {
+      "source": "T1003.001",
+      "target": "T1003",
+      "label": "SUBTECHNIQUE_OF"
+    },
+    {
+      "source": "T1021",
+      "target": "TA0008",
+      "label": "PART_OF_TACTIC"
+    },
+    {
+      "source": "T1486",
+      "target": "TA0040",
+      "label": "PART_OF_TACTIC"
+    },
+    {
+      "source": "T1041",
+      "target": "TA0010",
+      "label": "PART_OF_TACTIC"
+    },
+    {
+      "source": "G0007",
+      "target": "T1566.001",
+      "label": "USES"
+    },
+    {
+      "source": "G0007",
+      "target": "S0002",
+      "label": "USES"
+    },
+    {
+      "source": "G0007",
+      "target": "S0154",
+      "label": "USES"
+    },
+    {
+      "source": "G0016",
+      "target": "T1566.002",
+      "label": "USES"
+    },
+    {
+      "source": "G0016",
+      "target": "T1078",
+      "label": "USES"
+    },
+    {
+      "source": "G0016",
+      "target": "S0154",
+      "label": "USES"
+    },
+    {
+      "source": "G0032",
+      "target": "T1059.001",
+      "label": "USES"
+    },
+    {
+      "source": "G0032",
+      "target": "S0366",
+      "label": "USES"
+    },
+    {
+      "source": "G0067",
+      "target": "T1566.001",
+      "label": "USES"
+    },
+    {
+      "source": "G0067",
+      "target": "S0154",
+      "label": "USES"
+    },
+    {
+      "source": "G0102",
+      "target": "S0446",
+      "label": "USES"
+    },
+    {
+      "source": "G0102",
+      "target": "S0154",
+      "label": "USES"
+    },
+    {
+      "source": "G0102",
+      "target": "T1486",
+      "label": "USES"
+    },
+    {
+      "source": "S0154",
+      "target": "T1059.001",
+      "label": "EXECUTES"
+    },
+    {
+      "source": "S0154",
+      "target": "T1041",
+      "label": "ENABLES"
+    },
+    {
+      "source": "S0002",
+      "target": "T1003.001",
+      "label": "EXECUTES"
+    },
+    {
+      "source": "S0446",
+      "target": "T1486",
+      "label": "IMPLEMENTS"
+    },
+    {
+      "source": "S0609",
+      "target": "T1486",
+      "label": "IMPLEMENTS"
+    },
+    {
+      "source": "S0366",
+      "target": "CVE-2017-0144",
+      "label": "EXPLOITS"
+    },
+    {
+      "source": "T1190",
+      "target": "CVE-2021-44228",
+      "label": "TARGETS"
+    },
+    {
+      "source": "T1190",
+      "target": "CVE-2023-34362",
+      "label": "TARGETS"
+    },
+    {
+      "source": "T1078",
+      "target": "CVE-2020-1472",
+      "label": "EXPLOITS"
+    }
+  ]
+}

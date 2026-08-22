@@ -18,4 +18,3 @@ env/
 .idea/
 
 # Graph local dumps
-graph_data_3d.json
