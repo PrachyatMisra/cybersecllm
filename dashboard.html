@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberGraph_OS — Static Intelligence Dashboard (Snapshot Build)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/3d-force-graph@1.73.3/dist/3d-force-graph.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #060913;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+        .cyber-font { font-family: 'Orbitron', sans-serif; letter-spacing: 0.05em; }
+        .mono-font { font-family: 'JetBrains Mono', monospace; }
+        .glass-panel {
+            background: rgba(10, 15, 29, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+        }
+        .scanlines {
+            position: fixed; inset: 0;
+            background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.25) 51%);
+            background-size: 100% 4px;
+            pointer-events: none; z-index: 40; opacity: 0.35;
+        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(59,130,246,0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(59,130,246,0.6); }
+
+        .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+        .badge-technique { background: rgba(239,68,68,0.2); color:#FCA5A5; border:1px solid rgba(239,68,68,0.4); }
+        .badge-tactic { background: rgba(59,130,246,0.2); color:#93C5FD; border:1px solid rgba(59,130,246,0.4); }
+        .badge-threatgroup { background: rgba(139,92,246,0.2); color:#C4B5FD; border:1px solid rgba(139,92,246,0.4); }
+        .badge-malware { background: rgba(245,158,11,0.2); color:#FCD34D; border:1px solid rgba(245,158,11,0.4); }
+        .badge-tool { background: rgba(16,185,129,0.2); color:#6EE7B7; border:1px solid rgba(16,185,129,0.4); }
+        .badge-cve { background: rgba(234,179,8,0.2); color:#FDE047; border:1px solid rgba(234,179,8,0.4); }
+
+        .nav-item {
+            display:flex; align-items:center; gap:10px; width:100%;
+            padding:9px 12px; border-radius:10px; font-size:0.86rem; font-weight:500;
+            color:#9CA3AF; border:1px solid transparent; transition:all .18s ease; text-align:left;
+        }
+        .nav-item:hover { background:rgba(59,130,246,0.08); color:#E5E7EB; }
+        .nav-item.active {
+            background:linear-gradient(90deg, rgba(59,130,246,0.18), rgba(59,130,246,0.04));
+            border-color:rgba(59,130,246,0.45); color:#DBEAFE;
+            box-shadow:0 0 18px rgba(59,130,246,0.15) inset;
+        }
+        .nav-item .nav-ico { width:20px; text-align:center; }
+
+        .hud-card {
+            background: rgba(15,23,42,0.7); backdrop-filter: blur(10px);
+            border:1px solid rgba(59,130,246,0.3); border-radius:12px; padding:15px;
+            box-shadow:0 4px 20px rgba(0,0,0,0.5);
+        }
+        .hud-value { font-family:'Orbitron',sans-serif; font-size:1.55rem; font-weight:700; color:#60A5FA; text-shadow:0 0 18px rgba(96,165,250,0.45); }
+        .hud-label { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#6B7280; font-weight:600; }
+
+        .tab-btn { padding:8px 16px; border-radius:8px; font-size:0.82rem; font-weight:600; color:#9CA3AF; border:1px solid rgba(59,130,246,0.15); background:rgba(15,23,42,0.5); transition:all .18s; cursor:pointer; }
+        .tab-btn:hover { color:#E5E7EB; border-color:rgba(59,130,246,0.4); }
+        .tab-btn.active { background:rgba(59,130,246,0.2); color:#BFDBFE; border-color:rgba(59,130,246,0.6); }
+
+        .btn-primary {
+            background:linear-gradient(135deg,#2563EB,#1D4ED8); border:1px solid rgba(96,165,250,0.5);
+            box-shadow:0 0 20px rgba(37,99,235,0.35); color:#fff; font-weight:600; font-size:0.85rem;
+            padding:9px 18px; border-radius:10px; cursor:pointer; transition:all .2s;
+        }
+        .btn-primary:hover { box-shadow:0 0 30px rgba(37,99,235,0.55); transform:translateY(-1px); }
+        .btn-primary:disabled { opacity:0.45; cursor:not-allowed; transform:none; }
+        .btn-ghost { background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.3); color:#93C5FD; font-weight:500; font-size:0.8rem; padding:7px 14px; border-radius:8px; cursor:pointer; transition:all .2s; }
+        .btn-ghost:hover { background:rgba(59,130,246,0.18); }
+
+        .search-input, .select-input, .text-input {
+            background:rgba(15,23,42,0.9) !important; color:#fff !important;
+            border:1px solid rgba(59,130,246,0.4) !important; outline:none !important;
+            padding:0.5rem 0.9rem !important; border-radius:8px !important; font-size:0.85rem !important; width:100%;
+        }
+        .search-input:focus, .select-input:focus, .text-input:focus { border-color:#60A5FA !important; box-shadow:0 0 12px rgba(59,130,246,0.4) !important; }
+        .select-input option { background:#0B1120; }
+
+        input[type=range] { accent-color:#3B82F6; }
+        input[type=checkbox] { accent-color:#3B82F6; }
+
+        table.data-table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+        table.data-table th { text-align:left; padding:8px 10px; color:#93C5FD; font-family:'JetBrains Mono',monospace; font-size:0.68rem; text-transform:uppercase; letter-spacing:0.06em; border-bottom:1px solid rgba(59,130,246,0.3); position:sticky; top:0; background:#0B1120; z-index:2; }
+        table.data-table td { padding:7px 10px; border-bottom:1px solid rgba(30,41,59,0.8); color:#D1D5DB; }
+        table.data-table tr:hover td { background:rgba(59,130,246,0.06); }
+
+        .view-section { display:none; animation:fadeIn .35s ease; }
+        .view-section.active { display:block; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:none;} }
+
+        /* ===== Walkthrough player ===== */
+        .wt-frame {
+            position:relative; border-radius:14px; overflow:hidden;
+            border:1px solid rgba(59,130,246,0.35);
+            box-shadow:0 12px 48px rgba(0,0,0,0.6), 0 0 40px rgba(59,130,246,0.12);
+            background:#080C18; aspect-ratio:16/9;
+        }
+        .wt-screen { position:absolute; inset:0; }
+        .wt-chrome-bar { height:34px; background:#0D1424; border-bottom:1px solid rgba(59,130,246,0.25); display:flex; align-items:center; gap:8px; padding:0 14px; }
+        .wt-chrome-dot { width:10px; height:10px; border-radius:50%; }
+        .wt-chrome-url { flex:1; margin-left:10px; background:rgba(15,23,42,0.9); border:1px solid rgba(59,130,246,0.2); border-radius:6px; font-size:0.62rem; color:#6B7280; padding:3px 10px; font-family:'JetBrains Mono',monospace; overflow:hidden; white-space:nowrap; }
+        .wt-chapter-pill { padding:5px 12px; border-radius:999px; font-size:0.72rem; font-weight:600; color:#9CA3AF; border:1px solid rgba(59,130,246,0.2); background:rgba(15,23,42,0.6); cursor:pointer; transition:all .18s; white-space:nowrap; }
+        .wt-chapter-pill:hover { color:#E5E7EB; border-color:rgba(59,130,246,0.5); }
+        .wt-chapter-pill.active { background:rgba(59,130,246,0.25); color:#BFDBFE; border-color:rgba(59,130,246,0.7); }
+        .wt-progress { height:5px; background:rgba(30,41,59,0.9); border-radius:99px; overflow:hidden; cursor:pointer; }
+        .wt-progress-fill { height:100%; width:0%; background:linear-gradient(90deg,#3B82F6,#8B5CF6); box-shadow:0 0 12px rgba(59,130,246,0.7); border-radius:99px; transition:width .12s linear; }
+        .wt-typing-caret::after { content:'▌'; color:#60A5FA; animation:blink 0.8s infinite; }
+        @keyframes blink { 0%,49%{opacity:1;} 50%,100%{opacity:0;} }
+        .wt-metric { background:rgba(15,23,42,0.75); border:1px solid rgba(59,130,246,0.28); border-radius:10px; padding:8px 12px; }
+        .wt-bar-track { height:7px; background:rgba(30,41,59,0.9); border-radius:99px; overflow:hidden; }
+        .wt-bar-fill { height:100%; width:0%; background:linear-gradient(90deg,#10B981,#3B82F6); border-radius:99px; }
+        .wt-path-chip { padding:4px 10px; border-radius:8px; font-size:0.66rem; font-weight:600; border:1px solid; opacity:0; transform:translateY(6px); transition:all .3s ease; white-space:nowrap; }
+        .wt-path-chip.show { opacity:1; transform:none; }
+        .wt-arrow { color:#475569; font-size:0.7rem; opacity:0; transition:opacity .3s; }
+        .wt-arrow.show { opacity:1; }
+
+        .log-line { font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:#6EE7B7; opacity:0; transform:translateX(-6px); transition:all .25s ease; }
+        .log-line.show { opacity:1; transform:none; }
+        .log-line .lk { color:#60A5FA; }
+
+        /* ===== Chat ===== */
+        .chat-msg { border-radius:12px; padding:12px 14px; font-size:0.85rem; line-height:1.55; max-width:88%; }
+        .chat-user { background:rgba(37,99,235,0.22); border:1px solid rgba(59,130,246,0.45); margin-left:auto; }
+        .chat-bot { background:rgba(248,113,113,0.09); border:1px solid rgba(248,113,113,0.22); }
+        .chat-answer h4 { color:#93C5FD; font-size:0.85rem; font-weight:700; margin:10px 0 4px; }
+        .chat-answer ul { padding-left:18px; margin:4px 0; }
+        .chat-answer li { margin:3px 0; color:#D1D5DB; }
+        .chat-answer code { font-family:'JetBrains Mono',monospace; background:rgba(59,130,246,0.12); padding:1px 5px; border-radius:4px; font-size:0.76rem; color:#93C5FD; }
+        .ctx-chip { font-family:'JetBrains Mono',monospace; font-size:0.66rem; padding:3px 8px; border-radius:6px; background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.35); color:#C4B5FD; }
+
+        pre.json-view { font-family:'JetBrains Mono',monospace; font-size:0.7rem; line-height:1.5; color:#A5B4FC; background:rgba(2,6,23,0.8); border:1px solid rgba(139,92,246,0.25); border-radius:10px; padding:12px; overflow:auto; max-height:340px; }
+
+        .dist-row { display:flex; align-items:center; gap:10px; font-size:0.74rem; }
+        .dist-bar { height:8px; border-radius:99px; transition:width .8s cubic-bezier(.22,1,.36,1); }
+
+        .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+        .pulse-dot { animation:pulse 1.6s infinite; }
+        @keyframes pulse { 0%,100%{ opacity:1; box-shadow:0 0 0 0 rgba(16,185,129,0.5);} 50%{ opacity:.6; box-shadow:0 0 0 6px rgba(16,185,129,0);} }
+
+        .path-card { border:1px solid rgba(239,68,68,0.28); background:rgba(127,29,29,0.08); border-radius:12px; padding:14px; opacity:0; transform:translateY(10px); transition:all .4s ease; }
+        .path-card.show { opacity:1; transform:none; }
+        .path-node { display:inline-flex; flex-direction:column; align-items:center; gap:2px; padding:6px 10px; border-radius:9px; border:1px solid; font-size:0.68rem; font-weight:600; opacity:0; transform:scale(0.85); transition:all .3s ease; }
+        .path-node.show { opacity:1; transform:none; }
+        .path-edge { color:#F87171; font-size:0.62rem; font-family:'JetBrains Mono',monospace; opacity:0; transition:opacity .3s; text-align:center; }
+        .path-edge.show { opacity:1; }
+
+        .modal-overlay { position:fixed; inset:0; background:rgba(2,6,23,0.8); backdrop-filter:blur(6px); z-index:60; display:none; align-items:center; justify-content:center; padding:24px; }
+        .modal-overlay.open { display:flex; }
+    </style>
+
+    <!-- ==================== MOCK DATA SNAPSHOTS (fully client-side, no backend required) ==================== -->
+    <script type="application/json" id="mock-graph-data">{"nodes":[{"id":"TA0001","name":"Initial Access","label":"Tactic","description":"Tactics used by adversaries to gain an initial foothold within a network."},{"id":"TA0002","name":"Execution","label":"Tactic","description":"Techniques that result in adversary-controlled code running on a local or remote system."},{"id":"TA0003","name":"Persistence","label":"Tactic","description":"Techniques that adversaries use to keep access across restarts and credential changes."},{"id":"TA0004","name":"Privilege Escalation","label":"Tactic","description":"Techniques adversaries use to gain higher-level permissions on a system or network."},{"id":"TA0005","name":"Defense Evasion","label":"Tactic","description":"Techniques adversaries use to avoid detection throughout their compromise."},{"id":"TA0006","name":"Credential Access","label":"Tactic","description":"Techniques for stealing credentials like account names and passwords."},{"id":"TA0007","name":"Discovery","label":"Tactic","description":"Techniques an adversary may use to gain knowledge about the system and internal network."},{"id":"TA0008","name":"Lateral Movement","label":"Tactic","description":"Techniques adversaries use to extend their access to other systems."},{"id":"TA0010","name":"Exfiltration","label":"Tactic","description":"Techniques adversaries use to steal data from your network."},{"id":"TA0040","name":"Impact","label":"Tactic","description":"Techniques adversaries use to disrupt, destroy, or compromise system and data availability."},{"id":"T1566","name":"Phishing","label":"Technique","description":"Adversaries send messages to gain access to victim systems via deceptive attachments or links."},{"id":"T1566.001","name":"Spearphishing Attachment","label":"Technique","description":"Targeted email with a malicious attachment designed to execute malware."},{"id":"T1566.002","name":"Spearphishing Link","label":"Technique","description":"Adversaries send spearphishing emails with malicious links to credential capture portals."},{"id":"T1190","name":"Exploit Public-Facing Application","label":"Technique","description":"Adversaries exploit vulnerabilities in Internet-facing software to gain access."},{"id":"T1059","name":"Command and Scripting Interpreter","label":"Technique","description":"Adversaries abuse command interpreters such as PowerShell or Bash to execute arbitrary commands."},{"id":"T1059.001","name":"PowerShell Execution","label":"Technique","description":"Abuse of PowerShell commands and scripts for payload execution and in-memory loading."},{"id":"T1078","name":"Valid Accounts","label":"Technique","description":"Adversaries obtain and abuse credentials of existing domain or local accounts."},{"id":"T1003","name":"OS Credential Dumping","label":"Technique","description":"Adversaries dump credentials from LSASS memory, SAM, or shadow copies."},{"id":"T1003.001","name":"LSASS Memory Dumping","label":"Technique","description":"Extracting plaintext passwords and Kerberos tickets directly from LSASS memory space."},{"id":"T1021","name":"Remote Services","label":"Technique","description":"Adversaries use valid remote access services such as RDP, SSH, or SMB."},{"id":"T1486","name":"Data Encrypted for Impact","label":"Technique","description":"Adversaries encrypt data on target systems to interrupt availability and demand ransom."},{"id":"T1041","name":"Exfiltration Over C2 Channel","label":"Technique","description":"Adversaries steal data by transferring it over the existing command and control channel."},{"id":"G0007","name":"APT28 (Fancy Bear)","label":"ThreatGroup","description":"Cyber espionage group attributed to Russia GRU Main Directorate of General Staff."},{"id":"G0016","name":"APT29 (Cozy Bear)","label":"ThreatGroup","description":"Threat group attributed to Russia Foreign Intelligence Service (SVR)."},{"id":"G0032","name":"Lazarus Group","label":"ThreatGroup","description":"State-sponsored cyber threat group attributed to the North Korean government."},{"id":"G0067","name":"FIN7","label":"ThreatGroup","description":"Financially motivated threat group targeting retail, restaurant, and hospitality sectors."},{"id":"G0102","name":"Wizard Spider","label":"ThreatGroup","description":"Russia-based cybercriminal group behind Ryuk ransomware and Conti operations."},{"id":"S0154","name":"Cobalt Strike","label":"Tool","description":"Commercial adversary simulation tool widely abused by red teams and ransomware operators."},{"id":"S0002","name":"Mimikatz","label":"Tool","description":"Post-exploitation credential extractor capable of retrieving plaintext passwords and Kerberos tickets."},{"id":"S0446","name":"Ryuk","label":"Malware","description":"Targeted ransomware used against large enterprise networks."},{"id":"S0609","name":"DarkSide","label":"Malware","description":"Ransomware-as-a-service strain responsible for critical infrastructure disruption."},{"id":"S0366","name":"WannaCry","label":"Malware","description":"Ransomware worm leveraging EternalBlue exploit for rapid autonomous propagation."},{"id":"CVE-2021-44228","name":"Log4Shell (RCE)","label":"CVE","description":"Critical remote code execution vulnerability in Apache Log4j2 JNDI parser."},{"id":"CVE-2023-34362","name":"MOVEit Transfer SQLi","label":"CVE","description":"SQL injection vulnerability in Progress MOVEit Transfer leading to unauthorized access and RCE."},{"id":"CVE-2020-1472","name":"Zerologon","label":"CVE","description":"Privilege escalation flaw in Netlogon cryptographic authentication mechanism."},{"id":"CVE-2017-0144","name":"EternalBlue (SMBv1)","label":"CVE","description":"SMB remote code execution vulnerability in Windows SMBv1 server."}],"links":[{"source":"T1566","target":"TA0001","label":"PART_OF_TACTIC"},{"source":"T1566.001","target":"T1566","label":"SUBTECHNIQUE_OF"},{"source":"T1566.002","target":"T1566","label":"SUBTECHNIQUE_OF"},{"source":"T1190","target":"TA0001","label":"PART_OF_TACTIC"},{"source":"T1059","target":"TA0002","label":"PART_OF_TACTIC"},{"source":"T1059.001","target":"T1059","label":"SUBTECHNIQUE_OF"},{"source":"T1078","target":"TA0003","label":"PART_OF_TACTIC"},{"source":"T1078","target":"TA0004","label":"PART_OF_TACTIC"},{"source":"T1003","target":"TA0006","label":"PART_OF_TACTIC"},{"source":"T1003.001","target":"T1003","label":"SUBTECHNIQUE_OF"},{"source":"T1021","target":"TA0008","label":"PART_OF_TACTIC"},{"source":"T1486","target":"TA0040","label":"PART_OF_TACTIC"},{"source":"T1041","target":"TA0010","label":"PART_OF_TACTIC"},{"source":"G0007","target":"T1566.001","label":"USES"},{"source":"G0007","target":"S0002","label":"USES"},{"source":"G0007","target":"S0154","label":"USES"},{"source":"G0016","target":"T1566.002","label":"USES"},{"source":"G0016","target":"T1078","label":"USES"},{"source":"G0016","target":"S0154","label":"USES"},{"source":"G0032","target":"T1059.001","label":"USES"},{"source":"G0032","target":"S0366","label":"USES"},{"source":"G0067","target":"T1566.001","label":"USES"},{"source":"G0067","target":"S0154","label":"USES"},{"source":"G0102","target":"S0446","label":"USES"},{"source":"G0102","target":"S0154","label":"USES"},{"source":"G0102","target":"T1486","label":"USES"},{"source":"S0154","target":"T1059.001","label":"EXECUTES"},{"source":"S0154","target":"T1041","label":"ENABLES"},{"source":"S0002","target":"T1003.001","label":"EXECUTES"},{"source":"S0446","target":"T1486","label":"IMPLEMENTS"},{"source":"S0609","target":"T1486","label":"IMPLEMENTS"},{"source":"S0366","target":"CVE-2017-0144","label":"EXPLOITS"},{"source":"T1190","target":"CVE-2021-44228","label":"TARGETS"},{"source":"T1190","target":"CVE-2023-34362","label":"TARGETS"},{"source":"T1078","target":"CVE-2020-1472","label":"EXPLOITS"}]}</script>
+
+    <script type="application/json" id="mock-graph-stats">
+{
+  "node_count": 36,
+  "relationship_count": 35,
+  "node_types": { "Tactic": 10, "Technique": 12, "ThreatGroup": 5, "Tool": 2, "Malware": 3, "CVE": 4 },
+  "relationship_types": { "USES": 13, "PART_OF_TACTIC": 9, "SUBTECHNIQUE_OF": 4, "EXECUTES": 2, "IMPLEMENTS": 2, "EXPLOITS": 2, "TARGETS": 2, "ENABLES": 1 },
+  "pipeline_cumulative": { "node_count": 1770, "relationship_count": 6291 },
+  "snapshot_meta": {
+    "captured_at": "2026-08-24T09:41:07Z",
+    "neo4j": "5.15.0-community (bolt://localhost:7687)",
+    "model": "llama3:8b-instruct-q4_K_M",
+    "ollama": "0.1.32 (http://localhost:11434)",
+    "source": "Curated MITRE ATT&CK Enterprise extract + CISA/Mandiant advisories"
+  }
+}
+    </script>
+
+    <script type="application/json" id="mock-attack-paths">
+[
+  {
+    "id": "p1", "entry": "Phishing", "target": "Exfiltration", "min_depth": 5, "algorithm": "allShortestPaths (undirected BFS)",
+    "cypher": "MATCH (s) WHERE toLower(s.name) CONTAINS 'phishing' MATCH (e) WHERE toLower(e.name) CONTAINS 'exfiltration' MATCH p = allShortestPaths((s)-[*1..5]-(e)) RETURN p LIMIT 25",
+    "paths": [
+      { "hops": 5, "cost": 5.0, "risk": 0.86, "names": ["Phishing", "Spearphishing Attachment", "APT28 (Fancy Bear)", "Cobalt Strike", "Exfiltration Over C2 Channel", "Exfiltration"], "ids": ["T1566", "T1566.001", "G0007", "S0154", "T1041", "TA0010"], "edges": ["SUBTECHNIQUE_OF", "USES", "USES", "ENABLES", "PART_OF_TACTIC"] },
+      { "hops": 5, "cost": 5.0, "risk": 0.83, "names": ["Phishing", "Spearphishing Link", "APT29 (Cozy Bear)", "Cobalt Strike", "Exfiltration Over C2 Channel", "Exfiltration"], "ids": ["T1566", "T1566.002", "G0016", "S0154", "T1041", "TA0010"], "edges": ["SUBTECHNIQUE_OF", "USES", "USES", "ENABLES", "PART_OF_TACTIC"] },
+      { "hops": 5, "cost": 5.0, "risk": 0.79, "names": ["Phishing", "Spearphishing Attachment", "FIN7", "Cobalt Strike", "Exfiltration Over C2 Channel", "Exfiltration"], "ids": ["T1566", "T1566.001", "G0067", "S0154", "T1041", "TA0010"], "edges": ["SUBTECHNIQUE_OF", "USES", "USES", "ENABLES", "PART_OF_TACTIC"] }
+    ]
+  },
+  {
+    "id": "p2", "entry": "APT29 (Cozy Bear)", "target": "Data Encrypted for Impact", "min_depth": 3, "algorithm": "allShortestPaths (undirected BFS)",
+    "cypher": "MATCH (s) WHERE toLower(s.name) CONTAINS 'apt29' MATCH (e) WHERE toLower(e.name) CONTAINS 'encrypted' MATCH p = allShortestPaths((s)-[*1..3]-(e)) RETURN p LIMIT 25",
+    "paths": [
+      { "hops": 3, "cost": 3.0, "risk": 0.91, "names": ["APT29 (Cozy Bear)", "Cobalt Strike", "Wizard Spider", "Data Encrypted for Impact"], "ids": ["G0016", "S0154", "G0102", "T1486"], "edges": ["USES", "USES", "USES"] }
+    ]
+  },
+  {
+    "id": "p3", "entry": "Spearphishing Link", "target": "LSASS Memory Dumping", "min_depth": 5, "algorithm": "allShortestPaths (undirected BFS)",
+    "cypher": "MATCH (s) WHERE toLower(s.name) CONTAINS 'spearphishing link' MATCH (e) WHERE toLower(e.name) CONTAINS 'lsass' MATCH p = allShortestPaths((s)-[*1..5]-(e)) RETURN p LIMIT 25",
+    "paths": [
+      { "hops": 5, "cost": 5.0, "risk": 0.88, "names": ["Spearphishing Link", "Phishing", "Spearphishing Attachment", "APT28 (Fancy Bear)", "Mimikatz", "LSASS Memory Dumping"], "ids": ["T1566.002", "T1566", "T1566.001", "G0007", "S0002", "T1003.001"], "edges": ["SUBTECHNIQUE_OF", "SUBTECHNIQUE_OF", "USES", "USES", "EXECUTES"] },
+      { "hops": 5, "cost": 5.0, "risk": 0.81, "names": ["Spearphishing Link", "APT29 (Cozy Bear)", "Cobalt Strike", "APT28 (Fancy Bear)", "Mimikatz", "LSASS Memory Dumping"], "ids": ["T1566.002", "G0016", "S0154", "G0007", "S0002", "T1003.001"], "edges": ["USES", "USES", "USES", "USES", "EXECUTES"] }
+    ]
+  },
+  {
+    "id": "p4", "entry": "Valid Accounts", "target": "Exfiltration", "min_depth": 4, "algorithm": "allShortestPaths (undirected BFS)",
+    "cypher": "MATCH (s) WHERE toLower(s.name) CONTAINS 'valid accounts' MATCH (e) WHERE toLower(e.name) CONTAINS 'exfiltration' MATCH p = allShortestPaths((s)-[*1..4]-(e)) RETURN p LIMIT 25",
+    "paths": [
+      { "hops": 4, "cost": 4.0, "risk": 0.74, "names": ["Valid Accounts", "APT29 (Cozy Bear)", "Cobalt Strike", "Exfiltration Over C2 Channel", "Exfiltration"], "ids": ["T1078", "G0016", "S0154", "T1041", "TA0010"], "edges": ["USES", "USES", "ENABLES", "PART_OF_TACTIC"] }
+    ]
+  },
+  {
+    "id": "p5", "entry": "Lazarus Group", "target": "Data Encrypted for Impact", "min_depth": 4, "algorithm": "allShortestPaths (undirected BFS)",
+    "cypher": "MATCH (s) WHERE toLower(s.name) CONTAINS 'lazarus' MATCH (e) WHERE toLower(e.name) CONTAINS 'encrypted' MATCH p = allShortestPaths((s)-[*1..4]-(e)) RETURN p LIMIT 25",
+    "paths": [
+      { "hops": 4, "cost": 4.0, "risk": 0.77, "names": ["Lazarus Group", "PowerShell Execution", "Cobalt Strike", "Wizard Spider", "Data Encrypted for Impact"], "ids": ["G0032", "T1059.001", "S0154", "G0102", "T1486"], "edges": ["USES", "EXECUTES", "USES", "USES"] }
+    ]
+  }
+]
+    </script>
+
+    <script type="application/json" id="mock-rag-responses">
+[
+  {
+    "q": "What are the common techniques used by APT29?",
+    "keywords": ["apt29", "cozy", "bear", "techniques", "apt", "russia", "svr"],
+    "mode": "Hybrid (Vector + Graph)", "latency_ms": 7434, "eval_count": 412,
+    "cypher": "MATCH (g:ThreatGroup {id:'G0016'})-[r:USES]->(t) RETURN g.name, type(r), t.name, t.id",
+    "answer": "<h4>Graph-grounded summary — APT29 (Cozy Bear) [G0016]</h4><p>Based on the current knowledge-graph snapshot, APT29 is directly linked to <strong>3 entities</strong> via <code>USES</code> relationships:</p><ul><li><code>T1566.002</code> — <strong>Spearphishing Link</strong>: credential-capture portals delivered by targeted email (Initial Access).</li><li><code>T1078</code> — <strong>Valid Accounts</strong>: abuse of existing domain accounts for Persistence and Privilege Escalation.</li><li><code>S0154</code> — <strong>Cobalt Strike</strong>: post-exploitation framework used for execution staging.</li></ul><p><em>Chain inference:</em> the graph indicates a canonical APT29 intrusion pattern of <code>Spearphishing Link → Valid Accounts → Cobalt Strike</code>, with Cobalt Strike additionally enabling <code>T1041 Exfiltration Over C2 Channel</code> in connected operations.</p>",
+    "context": [
+      { "text": "Entity: APT29 (Cozy Bear) (ThreatGroup) - Threat group attributed to Russia Foreign Intelligence Service (SVR). | USES -> Entity: Spearphishing Link (T1566.002) (Technique)", "relevance": 0.98 },
+      { "text": "Entity: APT29 (Cozy Bear) (ThreatGroup) - Threat group attributed to Russia Foreign Intelligence Service (SVR). | USES -> Entity: Valid Accounts (T1078) (Technique)", "relevance": 0.95 },
+      { "text": "Entity: APT29 (Cozy Bear) (ThreatGroup) - Threat group attributed to Russia Foreign Intelligence Service (SVR). | USES -> Entity: Cobalt Strike (S0154) (Tool)", "relevance": 0.93 },
+      { "text": "Entity: Cobalt Strike (S0154) (Tool) - Commercial adversary simulation tool widely abused by red teams and ransomware operators. | ENABLES -> Entity: Exfiltration Over C2 Channel (T1041) (Technique)", "relevance": 0.81 }
+    ]
+  },
+  {
+    "q": "Which threat groups rely on Cobalt Strike?",
+    "keywords": ["cobalt", "strike", "groups", "threat", "operators", "c2", "beacon"],
+    "mode": "Graph Only", "latency_ms": 1120, "eval_count": 96,
+    "cypher": "MATCH (g:ThreatGroup)-[r:USES]->(t:Tool {name:'Cobalt Strike'}) RETURN g.name, g.id",
+    "answer": "<h4>Cobalt Strike (S0154) — operator footprint</h4><p>The graph links <strong>4 threat groups</strong> to Cobalt Strike via <code>USES</code> edges:</p><ul><li><code>G0007</code> — <strong>APT28 (Fancy Bear)</strong></li><li><code>G0016</code> — <strong>APT29 (Cozy Bear)</strong></li><li><code>G0067</code> — <strong>FIN7</strong></li><li><code>G0102</code> — <strong>Wizard Spider</strong></li></ul><p>Cobalt Strike in turn <code>EXECUTES</code> <strong>PowerShell Execution (T1059.001)</strong> and <code>ENABLES</code> <strong>Exfiltration Over C2 Channel (T1041)</strong>, making it the central post-exploitation hub in this snapshot.</p>",
+    "context": [
+      { "text": "Entity: APT28 (Fancy Bear) (ThreatGroup) - Cyber espionage group attributed to Russia GRU Main Directorate of General Staff. | USES -> Entity: Cobalt Strike (S0154) (Tool)", "relevance": 0.99 },
+      { "text": "Entity: APT29 (Cozy Bear) (ThreatGroup) - Threat group attributed to Russia Foreign Intelligence Service (SVR). | USES -> Entity: Cobalt Strike (S0154) (Tool)", "relevance": 0.97 },
+      { "text": "Entity: FIN7 (ThreatGroup) - Financially motivated threat group targeting retail, restaurant, and hospitality sectors. | USES -> Entity: Cobalt Strike (S0154) (Tool)", "relevance": 0.96 },
+      { "text": "Entity: Wizard Spider (ThreatGroup) - Russia-based cybercriminal group behind Ryuk ransomware and Conti operations. | USES -> Entity: Cobalt Strike (S0154) (Tool)", "relevance": 0.95 },
+      { "text": "Entity: Cobalt Strike (S0154) (Tool) - Commercial adversary simulation tool widely abused by red teams and ransomware operators. | ENABLES -> Entity: Exfiltration Over C2 Channel (T1041) (Technique)", "relevance": 0.84 }
+    ]
+  },
+  {
+    "q": "How does Ryuk ransomware get deployed and what does it do?",
+    "keywords": ["ryuk", "ransomware", "deployed", "wizard", "spider", "encrypt"],
+    "mode": "Hybrid (Vector + Graph)", "latency_ms": 6891, "eval_count": 388,
+    "cypher": "MATCH (g:ThreatGroup)-[r]->(m:Malware {name:'Ryuk'}) MATCH (m)-[r2]->(t) RETURN g.name, type(r), type(r2), t.name",
+    "answer": "<h4>Ryuk (S0446) — delivery & impact chain</h4><p>Graph relationships show Ryuk is operated exclusively by <strong>Wizard Spider [G0102]</strong>, a Russia-based cybercriminal group:</p><ul><li><strong>Delivery:</strong> Wizard Spider <code>USES</code> both <strong>Cobalt Strike (S0154)</strong> and <strong>Ryuk (S0446)</strong> — consistent with hands-on-keyboard intrusion followed by ransomware staging.</li><li><strong>Impact:</strong> Ryuk <code>IMPLEMENTS</code> <strong>T1486 — Data Encrypted for Impact</strong>; Wizard Spider is itself linked to T1486 via <code>USES</code>.</li><li><strong>Positioning:</strong> the same operator node bridges into espionage-grade tooling, which is why Ryuk incidents frequently reuse Cobalt Strike beacons for lateral movement.</li></ul>",
+    "context": [
+      { "text": "Entity: Wizard Spider (ThreatGroup) - Russia-based cybercriminal group behind Ryuk ransomware and Conti operations. | USES -> Entity: Ryuk (S0446) (Malware)", "relevance": 0.99 },
+      { "text": "Entity: Ryuk (S0446) (Malware) - Targeted ransomware used against large enterprise networks. | IMPLEMENTS -> Entity: Data Encrypted for Impact (T1486) (Technique)", "relevance": 0.97 },
+      { "text": "Entity: Wizard Spider (ThreatGroup) - Russia-based cybercriminal group behind Ryuk ransomware and Conti operations. | USES -> Entity: Cobalt Strike (S0154) (Tool)", "relevance": 0.90 },
+      { "text": "Entity: Wizard Spider (ThreatGroup) - Russia-based cybercriminal group behind Ryuk ransomware and Conti operations. | USES -> Entity: Data Encrypted for Impact (T1486) (Technique)", "relevance": 0.86 }
+    ]
+  },
+  {
+    "q": "Which vulnerabilities are targeted by initial access techniques?",
+    "keywords": ["vulnerabilities", "cve", "targeted", "exploit", "initial", "access", "log4shell", "zerologon", "moveit", "eternalblue"],
+    "mode": "Graph Only", "latency_ms": 948, "eval_count": 74,
+    "cypher": "MATCH (t:Technique)-[r:TARGETS|EXPLOITS]->(c:CVE) RETURN t.name, type(r), c.name, c.id",
+    "answer": "<h4>CVE exposure across entry-point techniques</h4><p>Four CVE nodes exist in the snapshot, tied to techniques as follows:</p><ul><li><code>T1190 Exploit Public-Facing Application</code> <strong>TARGETS</strong> <code>CVE-2021-44228</code> (Log4Shell RCE — Apache Log4j2 JNDI parser) and <code>CVE-2023-34362</code> (MOVEit Transfer SQLi → unauthorized access & RCE).</li><li><code>T1078 Valid Accounts</code> <strong>EXPLOITS</strong> <code>CVE-2020-1472</code> (Zerologon — Netlogon cryptographic authentication flaw) for privilege escalation into account abuse.</li><li><code>S0366 WannaCry</code> <strong>EXPLOITS</strong> <code>CVE-2017-0144</code> (EternalBlue — Windows SMBv1 RCE) for autonomous worm propagation.</li></ul>",
+    "context": [
+      { "text": "Entity: Exploit Public-Facing Application (T1190) (Technique) - Adversaries exploit vulnerabilities in Internet-facing software to gain access. | TARGETS -> Entity: Log4Shell (RCE) (CVE-2021-44228) (CVE)", "relevance": 0.99 },
+      { "text": "Entity: Exploit Public-Facing Application (T1190) (Technique) - Adversaries exploit vulnerabilities in Internet-facing software to gain access. | TARGETS -> Entity: MOVEit Transfer SQLi (CVE-2023-34362) (CVE)", "relevance": 0.98 },
+      { "text": "Entity: Valid Accounts (T1078) (Technique) - Adversaries obtain and abuse credentials of existing domain or local accounts. | EXPLOITS -> Entity: Zerologon (CVE-2020-1472) (CVE)", "relevance": 0.94 },
+      { "text": "Entity: WannaCry (S0366) (Malware) - Ransomware worm leveraging EternalBlue exploit for rapid autonomous propagation. | EXPLOITS -> Entity: EternalBlue (SMBv1) (CVE-2017-0144) (CVE)", "relevance": 0.92 }
+    ]
+  },
+  {
+    "q": "What is the shortest attack path from Phishing to data exfiltration?",
+    "keywords": ["shortest", "path", "phishing", "exfiltration", "dijkstra", "attack", "chain"],
+    "mode": "Hybrid (Vector + Graph)", "latency_ms": 5242, "eval_count": 297,
+    "cypher": "MATCH (s {name:'Phishing'}) MATCH (e:Tactic {name:'Exfiltration'}) MATCH p = allShortestPaths((s)-[*1..5]-(e)) RETURN p LIMIT 25",
+    "answer": "<h4>allShortestPaths — Phishing → Exfiltration</h4><p>The graph contains <strong>3 minimum-cost routes at 5 hops</strong> (uniform edge cost), all converging through <code>S0154 Cobalt Strike</code> and <code>T1041 Exfiltration Over C2 Channel</code>:</p><ul><li><code>Phishing → Spearphishing Attachment → APT28 → Cobalt Strike → Exfil Over C2 → Exfiltration</code> (risk 0.86)</li><li><code>Phishing → Spearphishing Link → APT29 → Cobalt Strike → Exfil Over C2 → Exfiltration</code> (risk 0.83)</li><li><code>Phishing → Spearphishing Attachment → FIN7 → Cobalt Strike → Exfil Over C2 → Exfiltration</code> (risk 0.79)</li></ul><p><em>Defensive implication:</em> interdicting Cobalt Strike beacon traffic collapses all three minimum paths simultaneously.</p>",
+    "context": [
+      { "text": "Entity: Phishing (T1566) (Technique) - Adversaries send messages to gain access to victim systems via deceptive attachments or links. | SUBTECHNIQUE_OF -> Entity: Spearphishing Attachment (T1566.001) (Technique)", "relevance": 0.97 },
+      { "text": "Entity: Cobalt Strike (S0154) (Tool) - Commercial adversary simulation tool widely abused by red teams and ransomware operators. | ENABLES -> Entity: Exfiltration Over C2 Channel (T1041) (Technique)", "relevance": 0.95 },
+      { "text": "Entity: Exfiltration Over C2 Channel (T1041) (Technique) - Adversaries steal data by transferring it over the existing command and control channel. | PART_OF_TACTIC -> Entity: Exfiltration (TA0010) (Tactic)", "relevance": 0.93 },
+      { "text": "Entity: FIN7 (ThreatGroup) - Financially motivated threat group targeting retail, restaurant, and hospitality sectors. | USES -> Entity: Cobalt Strike (S0154) (Tool)", "relevance": 0.88 }
+    ]
+  },
+  {
+    "q": "What tools does APT28 use?",
+    "keywords": ["tools", "apt28", "fancy", "bear", "gru", "mimikatz"],
+    "mode": "Hybrid (Vector + Graph)", "latency_ms": 4987, "eval_count": 254,
+    "cypher": "MATCH (g:ThreatGroup {id:'G0007'})-[r:USES]->(x) RETURN x.label, x.name, x.id",
+    "answer": "<h4>APT28 (Fancy Bear) [G0007] — arsenal</h4><p>The graph links APT28 to <strong>3 entities</strong>:</p><ul><li><code>S0002</code> — <strong>Mimikatz</strong>: credential extractor; in this graph it <code>EXECUTES</code> <strong>LSASS Memory Dumping (T1003.001)</strong>.</li><li><code>S0154</code> — <strong>Cobalt Strike</strong>: post-exploitation and C2.</li><li><code>T1566.001</code> — <strong>Spearphishing Attachment</strong>: initial delivery vector.</li></ul><p>Attribution context from the node payload: cyber espionage group attributed to Russian GRU Main Directorate.</p>",
+    "context": [
+      { "text": "Entity: APT28 (Fancy Bear) (ThreatGroup) - Cyber espionage group attributed to Russia GRU Main Directorate of General Staff. | USES -> Entity: Mimikatz (S0002) (Tool)", "relevance": 0.99 },
+      { "text": "Entity: APT28 (Fancy Bear) (ThreatGroup) - Cyber espionage group attributed to Russia GRU Main Directorate of General Staff. | USES -> Entity: Cobalt Strike (S0154) (Tool)", "relevance": 0.97 },
+      { "text": "Entity: Mimikatz (S0002) (Tool) - Post-exploitation credential extractor capable of retrieving plaintext passwords and Kerberos tickets. | EXECUTES -> Entity: LSASS Memory Dumping (T1003.001) (Technique)", "relevance": 0.91 },
+      { "text": "Entity: APT28 (Fancy Bear) (ThreatGroup) - Cyber espionage group attributed to Russia GRU Main Directorate of General Staff. | USES -> Entity: Spearphishing Attachment (T1566.001) (Technique)", "relevance": 0.89 }
+    ]
+  },
+  {
+    "q": "Which malware is associated with the Lazarus Group?",
+    "keywords": ["lazarus", "malware", "associated", "wannacry", "north", "korea"],
+    "mode": "Graph Only", "latency_ms": 1032, "eval_count": 68,
+    "cypher": "MATCH (g:ThreatGroup {id:'G0032'})-[r:USES]->(m:Malware) RETURN m.name, m.id",
+    "answer": "<h4>Lazarus Group [G0032] — malware associations</h4><ul><li><code>S0366</code> — <strong>WannaCry</strong>: ransomware worm; the graph records it <code>EXPLOITS</code> <code>CVE-2017-0144 EternalBlue (SMBv1)</code> for autonomous propagation.</li><li><code>T1059.001</code> — Lazarus also <code>USES</code> <strong>PowerShell Execution</strong> for payload delivery.</li></ul><p>Node attribution payload: state-sponsored cyber threat group attributed to the North Korean government.</p>",
+    "context": [
+      { "text": "Entity: Lazarus Group (ThreatGroup) - State-sponsored cyber threat group attributed to the North Korean government. | USES -> Entity: WannaCry (S0366) (Malware)", "relevance": 0.99 },
+      { "text": "Entity: WannaCry (S0366) (Malware) - Ransomware worm leveraging EternalBlue exploit for rapid autonomous propagation. | EXPLOITS -> Entity: EternalBlue (SMBv1) (CVE-2017-0144) (CVE)", "relevance": 0.94 },
+      { "text": "Entity: Lazarus Group (ThreatGroup) - State-sponsored cyber threat group attributed to the North Korean government. | USES -> Entity: PowerShell Execution (T1059.001) (Technique)", "relevance": 0.90 }
+    ]
+  }
+]
+    </script>
+
+    <script type="application/json" id="mock-ingestion">
+{
+  "mitre": {
+    "matrix": "enterprise",
+    "duration_ms": 142318,
+    "nodes_created": 1770,
+    "relationships_created": 6291,
+    "breakdown": { "Tactic": 14, "Technique": 201, "SubTechnique": 424, "ThreatGroup": 132, "Software": 713, "Mitigation": 286 },
+    "log": [
+      "[INGEST] Fetching MITRE ATT&CK STIX 2.1 bundle: enterprise-attack.json",
+      "[PARSE]  De-serializing STIX objects ... 1,770 objects",
+      "[GRAPH]  Merging Tactics (14) with :PART_OF_MATRIX edges",
+      "[GRAPH]  Merging Techniques (201) + Sub-techniques (424) with :SUBTECHNIQUE_OF",
+      "[LLM]    Entity alias normalization pass (llama3, temp=0.1)",
+      "[GRAPH]  Threat Groups (132) + Software (713) with :USES edges",
+      "[GRAPH]  Mitigations (286) with :MITIGATES edges",
+      "[DONE]   1,770 nodes / 6,291 relationships committed in 142.3s"
+    ]
+  },
+  "pdf": {
+    "file": "Mandiant_APT43_Report.pdf",
+    "pages": 34,
+    "duration_ms": 58412,
+    "entities_extracted": 187,
+    "nodes_created": 87,
+    "relationships_created": 143,
+    "breakdown": { "Technique": 41, "CVE": 6, "Tool": 9, "ThreatGroup": 3, "Alias": 5, "Other": 23 },
+    "log": [
+      "[PDF]    Parsing Mandiant_APT43_Report.pdf (34 pages) via pypdf",
+      "[CHUNK]  118 text chunks → embedding store",
+      "[LLM]    Entity extraction pass 1/3 (llama3:8b-instruct) ... 94 entities",
+      "[LLM]    Entity extraction pass 2/3 ... 62 entities",
+      "[LLM]    Relationship inference pass ... 143 candidate edges",
+      "[GRAPH]  Merging 87 nodes / 143 relationships",
+      "[DONE]   87 nodes, 143 relationships committed in 58.4s"
+    ]
+  },
+  "youtube": {
+    "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "title": "SANS Threat Hunting Summit — Ransomware TTP Deep Dive",
+    "duration_min": 28,
+    "transcript_segments": 412,
+    "nodes_created": 41,
+    "relationships_created": 67,
+    "log": [
+      "[YT]     Resolving video metadata ... OK",
+      "[YT]     Fetching transcript (en) ... 412 segments",
+      "[CHUNK]  Transcript windowed into 37 semantic chunks",
+      "[LLM]    Technique/entity extraction (llama3) ... 41 entities",
+      "[GRAPH]  Merging nodes + relationships",
+      "[DONE]   41 nodes, 67 relationships committed in 21.7s"
+    ]
+  },
+  "web": {
+    "url": "https://www.cisa.gov/advisories/AA23-319A",
+    "duration_ms": 12844,
+    "nodes_created": 58,
+    "relationships_created": 96,
+    "log": [
+      "[WEB]    Fetching advisory AA23-319A ... 200 OK",
+      "[PARSE]  HTML → structured text (boilerplate stripped)",
+      "[LLM]    Entity extraction ... 58 entities",
+      "[GRAPH]  Merging nodes + relationships",
+      "[DONE]   58 nodes, 96 relationships committed in 12.8s"
+    ]
+  }
+}
+    </script>
+
+    <script type="application/json" id="mock-cypher">
+[
+  {
+    "query": "MATCH (n) RETURN n LIMIT 25",
+    "note": "Sample 25 nodes across the snapshot",
+    "columns": ["id", "name", "label"],
+    "rows": [["TA0001","Initial Access","Tactic"],["TA0002","Execution","Tactic"],["TA0003","Persistence","Tactic"],["TA0004","Privilege Escalation","Tactic"],["TA0005","Defense Evasion","Tactic"],["TA0006","Credential Access","Tactic"],["TA0007","Discovery","Tactic"],["TA0008","Lateral Movement","Tactic"],["TA0010","Exfiltration","Tactic"],["TA0040","Impact","Tactic"],["T1566","Phishing","Technique"],["T1566.001","Spearphishing Attachment","Technique"],["T1566.002","Spearphishing Link","Technique"],["T1190","Exploit Public-Facing Application","Technique"],["T1059","Command and Scripting Interpreter","Technique"],["T1059.001","PowerShell Execution","Technique"],["T1078","Valid Accounts","Technique"],["T1003","OS Credential Dumping","Technique"],["T1003.001","LSASS Memory Dumping","Technique"],["T1021","Remote Services","Technique"],["T1486","Data Encrypted for Impact","Technique"],["T1041","Exfiltration Over C2 Channel","Technique"],["G0007","APT28 (Fancy Bear)","ThreatGroup"],["G0016","APT29 (Cozy Bear)","ThreatGroup"],["G0032","Lazarus Group","ThreatGroup"]]
+  },
+  {
+    "query": "MATCH (g:ThreatGroup)-[r:USES]->(x) RETURN g.name AS group, type(r) AS rel, x.name AS target, x.label AS kind",
+    "note": "Full USES edge list for threat groups",
+    "columns": ["group", "rel", "target", "kind"],
+    "rows": [["APT28 (Fancy Bear)","USES","Spearphishing Attachment","Technique"],["APT28 (Fancy Bear)","USES","Mimikatz","Tool"],["APT28 (Fancy Bear)","USES","Cobalt Strike","Tool"],["APT29 (Cozy Bear)","USES","Spearphishing Link","Technique"],["APT29 (Cozy Bear)","USES","Valid Accounts","Technique"],["APT29 (Cozy Bear)","USES","Cobalt Strike","Tool"],["Lazarus Group","USES","PowerShell Execution","Technique"],["Lazarus Group","USES","WannaCry","Malware"],["FIN7","USES","Spearphishing Attachment","Technique"],["FIN7","USES","Cobalt Strike","Tool"],["Wizard Spider","USES","Ryuk","Malware"],["Wizard Spider","USES","Cobalt Strike","Tool"],["Wizard Spider","USES","Data Encrypted for Impact","Technique"]]
+  },
+  {
+    "query": "MATCH (m:Malware)-[r:IMPLEMENTS|EXPLOITS]->(x) RETURN m.name AS malware, type(r) AS rel, x.name AS target",
+    "note": "Malware capability edges",
+    "columns": ["malware", "rel", "target"],
+    "rows": [["Ryuk","IMPLEMENTS","Data Encrypted for Impact"],["DarkSide","IMPLEMENTS","Data Encrypted for Impact"],["WannaCry","EXPLOITS","EternalBlue (SMBv1)"]]
+  },
+  {
+    "query": "MATCH (t:Technique)-[r:TARGETS|EXPLOITS]->(c:CVE) RETURN t.name AS technique, type(r) AS rel, c.name AS cve",
+    "note": "Technique → CVE exposure",
+    "columns": ["technique", "rel", "cve"],
+    "rows": [["Exploit Public-Facing Application","TARGETS","Log4Shell (RCE)"],["Exploit Public-Facing Application","TARGETS","MOVEit Transfer SQLi"],["Valid Accounts","EXPLOITS","Zerologon"]]
+  }
+]
+    </script>
+</head>
+<body>
+    <div class="scanlines"></div>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="sticky top-0 z-50 glass-panel border-b border-blue-900/40 px-4 py-3 flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-xl shadow-[0_0_18px_rgba(59,130,246,0.35)]">🛡️</div>
+            <div>
+                <h1 class="cyber-font text-base md:text-lg font-bold text-blue-400" style="text-shadow:0 0 15px rgba(59,130,246,0.6);">CYBERGRAPH_OS // INTELLIGENCE SYSTEM</h1>
+                <p class="text-[11px] text-gray-400"><b class="text-emerald-400">[SYSTEM ONLINE]</b> LLM-Powered Threat Hunting Platform — <span class="text-amber-300">STATIC SNAPSHOT BUILD</span></p>
+            </div>
+        </div>
+        <div class="ml-auto flex items-center gap-2 text-[10px] mono-font">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-400 flex items-center gap-1.5"><span class="status-dot pulse-dot bg-emerald-400"></span>NEO4J: SNAPSHOT</span>
+            <span class="px-2.5 py-1 rounded-full bg-violet-950/80 border border-violet-500/30 text-violet-300 flex items-center gap-1.5"><span class="status-dot pulse-dot bg-violet-400"></span>OLLAMA: SNAPSHOT</span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-500/30 text-amber-300">0 BACKEND CALLS</span>
+        </div>
+    </header>
+
+    <div class="flex flex-col lg:flex-row gap-4 p-4 max-w-[1800px] mx-auto">
+        <!-- ==================== SIDEBAR ==================== -->
+        <aside class="glass-panel rounded-2xl p-4 w-full lg:w-72 shrink-0 h-fit lg:sticky lg:top-24">
+            <h2 class="text-xs uppercase tracking-widest text-gray-400 font-bold mb-3">🎛️ Control Panel</h2>
+            <nav id="side-nav" class="space-y-1.5">
+                <button class="nav-item active" data-view="dashboard"><span class="nav-ico">🌐</span>3D Live Dashboard</button>
+                <button class="nav-item" data-view="ingestion"><span class="nav-ico">📥</span>Data Ingestion</button>
+                <button class="nav-item" data-view="explorer"><span class="nav-ico">🔍</span>Knowledge Explorer</button>
+                <button class="nav-item" data-view="paths"><span class="nav-ico">🎯</span>Attack Path Analysis</button>
+                <button class="nav-item" data-view="rag"><span class="nav-ico">🤖</span>Omni-RAG Intelligence</button>
+            </nav>
+            <hr class="border-slate-800 my-4">
+            <div class="space-y-3">
+                <div class="hud-card !p-3">
+                    <div class="flex justify-between items-baseline"><span class="hud-label">Total Nodes</span><span class="hud-value !text-lg" id="sb-nodes">—</span></div>
+                    <div class="flex justify-between items-baseline mt-1"><span class="hud-label">Relationships</span><span class="hud-value !text-lg" id="sb-rels">—</span></div>
+                </div>
+                <div class="text-[10px] text-gray-500 mono-font leading-relaxed" id="sb-meta">—</div>
+            </div>
+            <hr class="border-slate-800 my-4">
+            <div class="bg-blue-950/30 border border-blue-500/20 rounded-xl p-3 text-[11px] text-gray-400 leading-relaxed">
+                <b class="text-blue-300">ℹ️ Static demo mode.</b> This build ships pre-captured Neo4j graph and Llama3 response snapshots embedded in the page — no local Ollama or Neo4j server is contacted. Every metric, chat reply and path below is a recorded snapshot for portfolio/demo use.
+            </div>
+            <a href="index.html" class="btn-ghost block text-center mt-3">↗ Standalone 3D Visualizer</a>
+        </aside>
+
+        <!-- ==================== MAIN ==================== -->
+        <main class="flex-1 min-w-0 space-y-5">
+
+            <!-- ========== VIEW: 3D LIVE DASHBOARD ========== -->
+            <section class="view-section active space-y-5" id="view-dashboard">
+
+                <!-- Interactive walkthrough -->
+                <div class="glass-panel rounded-2xl p-5">
+                    <div class="flex flex-wrap items-center gap-3 mb-4">
+                        <h2 class="cyber-font text-sm font-bold text-blue-300">🎬 INTERACTIVE WALKTHROUGH</h2>
+                        <span class="badge badge-tactic">Auto-looping · GIF-style</span>
+                        <span class="text-[11px] text-gray-500">Click any chapter to jump — pure CSS/JS, no media files.</span>
+                    </div>
+                    <div class="wt-frame" id="wt-frame">
+                        <div class="wt-chrome-bar">
+                            <span class="wt-chrome-dot" style="background:#EF4444;"></span>
+                            <span class="wt-chrome-dot" style="background:#F59E0B;"></span>
+                            <span class="wt-chrome-dot" style="background:#10B981;"></span>
+                            <span class="wt-chrome-url" id="wt-url">cybergraph://dashboard — command center</span>
+                            <span class="text-[9px] mono-font text-emerald-400 border border-emerald-500/30 rounded px-1.5 py-0.5 bg-emerald-950/60">REC ●</span>
+                        </div>
+                        <div class="wt-screen" id="wt-screen"></div>
+                    </div>
+                    <div class="flex items-center gap-3 mt-3">
+                        <button id="wt-play" class="btn-primary !py-1.5 !px-4">⏸ Pause</button>
+                        <button id="wt-restart" class="btn-ghost">⟲ Restart</button>
+                        <div class="wt-progress flex-1" id="wt-progress"><div class="wt-progress-fill" id="wt-progress-fill"></div></div>
+                        <span class="mono-font text-[11px] text-gray-400 w-[92px] text-right" id="wt-time">00:00 / 00:48</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-3" id="wt-chapters"></div>
+                    <p class="text-xs text-gray-500 mt-3" id="wt-caption">—</p>
+                </div>
+
+                <!-- HUD metrics -->
+                <div class="hud-card">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="hud-metrics">
+                        <div><div class="hud-label">Total Nodes</div><div class="hud-value" id="hud-nodes">0</div><div class="text-[10px] text-gray-500 mono-font">snapshot · curated extract</div></div>
+                        <div><div class="hud-label">Relationships</div><div class="hud-value" id="hud-rels">0</div><div class="text-[10px] text-gray-500 mono-font">snapshot · 8 relation types</div></div>
+                        <div><div class="hud-label">Node Types</div><div class="hud-value" id="hud-ntypes">0</div><div class="text-[10px] text-gray-500 mono-font">Tactic → CVE spectrum</div></div>
+                        <div><div class="hud-label">Relation Types</div><div class="hud-value" id="hud-rtypes">0</div><div class="text-[10px] text-gray-500 mono-font">USES · PART_OF · EXPLOITS…</div></div>
+                    </div>
+                </div>
+
+                <!-- Distribution + reasoning -->
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="glass-panel rounded-2xl p-5">
+                        <h3 class="text-xs uppercase tracking-widest text-gray-400 font-bold mb-4">Graph Composition — Node Types</h3>
+                        <div class="space-y-2.5" id="dist-nodes"></div>
+                        <h3 class="text-xs uppercase tracking-widest text-gray-400 font-bold mt-6 mb-4">Relationship Types</h3>
+                        <div class="space-y-2.5" id="dist-rels"></div>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-5 flex flex-col">
+                        <h3 class="text-xs uppercase tracking-widest text-gray-400 font-bold mb-4 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-violet-400 animate-pulse"></span>LLM REASONING TRACES (llama3 · replay)</h3>
+                        <div id="llm-traces" class="space-y-2 text-xs flex-1 overflow-hidden"></div>
+                        <div class="mt-3 pt-3 border-t border-slate-800 text-[10px] mono-font text-gray-500 flex justify-between">
+                            <span>temp: 0.1</span><span>ctx: 8192</span><span>ingest: <span id="llm-count">0</span> ops</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D graph -->
+                <div class="glass-panel rounded-2xl p-5">
+                    <div class="flex flex-wrap items-center gap-3 mb-4">
+                        <h3 class="cyber-font text-sm font-bold text-blue-300">🛰️ LIVE THREAT VISUALIZER</h3>
+                        <span class="badge badge-tactic">WebGL · force-directed 3D</span>
+                        <div class="ml-auto flex gap-2">
+                            <button class="btn-ghost" id="g-reset">⟲ Reset Camera</button>
+                            <button class="btn-ghost" id="g-rotate">◐ Auto-Rotate: On</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-4">
+                        <div id="graph3d" class="rounded-xl overflow-hidden border border-blue-900/40" style="height:560px; background:#050810;"></div>
+                        <div class="space-y-3">
+                            <div class="hud-card !p-4 hidden" id="g-inspector">
+                                <div class="flex justify-between items-start mb-2">
+                                    <span id="gi-badge" class="badge badge-technique">—</span>
+                                    <button class="text-gray-400 hover:text-white" onclick="document.getElementById('g-inspector').classList.add('hidden')">✕</button>
+                                </div>
+                                <h4 id="gi-name" class="font-bold text-white">—</h4>
+                                <div id="gi-id" class="text-[11px] text-blue-400 mono-font mb-2">—</div>
+                                <p id="gi-desc" class="text-[11px] text-gray-300 leading-relaxed mb-3">—</p>
+                                <div class="border-t border-slate-800 pt-2">
+                                    <div class="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-1.5">Connected entities</div>
+                                    <div id="gi-conns" class="flex flex-wrap gap-1.5"></div>
+                                </div>
+                            </div>
+                            <div class="hud-card !p-4 text-[11px] text-gray-400 leading-relaxed">
+                                <b class="text-blue-300 text-xs">Interaction</b><br>Drag to orbit · scroll to zoom · click a node to inspect its relationships. Node colours follow entity type; link colours follow relationship type.
+                                <div class="mt-3 flex flex-wrap gap-1.5" id="g-legend"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== VIEW: INGESTION ========== -->
+            <section class="view-section space-y-5" id="view-ingestion">
+                <div class="glass-panel rounded-2xl p-5">
+                    <h2 class="cyber-font text-sm font-bold text-blue-300 mb-1">📥 DATA INGESTION</h2>
+                    <p class="text-xs text-gray-500 mb-4">Autonomous pipeline for MITRE STIX, PDF advisories, YouTube transcripts and web URLs. In this static build, each run replays a recorded ingestion log + result snapshot.</p>
+                    <div class="flex flex-wrap gap-2 mb-5" id="ing-tabs">
+                        <button class="tab-btn active" data-tab="mitre">🎯 MITRE ATT&CK</button>
+                        <button class="tab-btn" data-tab="pdf">📄 PDF Documents</button>
+                        <button class="tab-btn" data-tab="youtube">🎥 YouTube</button>
+                        <button class="tab-btn" data-tab="web">🌐 Web URLs</button>
+                    </div>
+
+                    <div class="grid md:grid-cols-[1fr_1fr] gap-5">
+                        <div class="space-y-4">
+                            <!-- MITRE -->
+                            <div class="ing-pane space-y-3" data-pane="mitre">
+                                <label class="text-xs text-gray-400 font-semibold">Select ATT&CK Matrix</label>
+                                <select class="select-input" id="ing-matrix"><option>enterprise</option><option>mobile</option><option>ics</option></select>
+                                <label class="flex items-center gap-2 text-xs text-gray-400"><input type="checkbox"> Include deprecated objects</label>
+                            </div>
+                            <!-- PDF -->
+                            <div class="ing-pane hidden space-y-3" data-pane="pdf">
+                                <label class="text-xs text-gray-400 font-semibold">Upload PDF (mock)</label>
+                                <div class="border border-dashed border-blue-500/30 rounded-xl p-4 text-center text-xs text-gray-500">📄 Mandiant_APT43_Report.pdf <span class="text-gray-600">(pre-attached sample)</span></div>
+                            </div>
+                            <!-- YouTube -->
+                            <div class="ing-pane hidden space-y-3" data-pane="youtube">
+                                <label class="text-xs text-gray-400 font-semibold">YouTube URL</label>
+                                <input class="text-input mono-font !text-xs" value="https://www.youtube.com/watch?v=dQw4w9WgXcQ" readonly>
+                            </div>
+                            <!-- Web -->
+                            <div class="ing-pane hidden space-y-3" data-pane="web">
+                                <label class="text-xs text-gray-400 font-semibold">Advisory URL</label>
+                                <input class="text-input mono-font !text-xs" value="https://www.cisa.gov/advisories/AA23-319A" readonly>
+                            </div>
+                            <button class="btn-primary" id="ing-run">🚀 Start Ingestion</button>
+                            <div class="wt-bar-track mt-1" id="ing-progress-track" style="display:none;"><div class="wt-bar-fill" id="ing-progress"></div></div>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="hud-card !p-4 rounded-xl bg-black/40 font-mono !text-[11px] leading-relaxed" id="ing-log" style="min-height:180px;"><span class="text-gray-600">// pipeline output appears here</span></div>
+                            <div class="hud-card !p-4 hidden" id="ing-result">
+                                <div class="text-emerald-400 text-xs font-bold mb-2">✅ Ingestion Complete — result snapshot (st.json)</div>
+                                <pre class="json-view !max-h-64" id="ing-result-json"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== VIEW: EXPLORER ========== -->
+            <section class="view-section space-y-5" id="view-explorer">
+                <div class="glass-panel rounded-2xl p-5">
+                    <h2 class="cyber-font text-sm font-bold text-blue-300 mb-1">🔍 KNOWLEDGE EXPLORER</h2>
+                    <p class="text-xs text-gray-500 mb-4">Raw semantic view over the recorded graph snapshot. Search is executed client-side against the embedded dataset.</p>
+                    <div class="flex flex-wrap gap-3 mb-4">
+                        <select class="select-input !w-auto" id="ex-type">
+                            <option value="">All node types</option><option>Tactic</option><option>Technique</option><option>ThreatGroup</option><option>Malware</option><option>Tool</option><option>CVE</option>
+                        </select>
+                        <input class="search-input flex-1 min-w-[200px]" id="ex-search" placeholder="Filter by name, id or description…">
+                    </div>
+                    <div class="rounded-xl border border-blue-900/40 overflow-auto" style="max-height:420px;">
+                        <table class="data-table" id="ex-table">
+                            <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Description</th><th>Degree</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="glass-panel rounded-2xl p-5">
+                    <h3 class="cyber-font text-sm font-bold text-blue-300 mb-1">⌨️ CUSTOM CYPHER CONSOLE</h3>
+                    <p class="text-xs text-gray-500 mb-3">Recorded query snapshots — pick one of the pre-executed queries to view its captured result set.</p>
+                    <div class="flex flex-col md:flex-row gap-3 mb-3">
+                        <select class="select-input md:flex-1" id="cy-select"></select>
+                        <button class="btn-primary" id="cy-run">▶ Execute</button>
+                    </div>
+                    <div class="rounded-xl bg-black/50 border border-blue-900/40 p-3 mono-font text-[11px] text-blue-300 mb-3" id="cy-current">—</div>
+                    <div class="rounded-xl border border-blue-900/40 overflow-auto" style="max-height:320px;">
+                        <table class="data-table" id="cy-table"><thead></thead><tbody></tbody></table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== VIEW: ATTACK PATHS ========== -->
+            <section class="view-section space-y-5" id="view-paths">
+                <div class="glass-panel rounded-2xl p-5">
+                    <div class="bg-blue-950/30 border border-blue-500/30 rounded-xl p-4 mb-5">
+                        <h4 class="text-blue-400 font-bold text-sm flex items-center gap-2 mb-1">🎯 Advanced Dijkstra Analytics</h4>
+                        <p class="text-gray-300 text-xs leading-relaxed mb-2">This module leverages Neo4j's native <b>shortest-path algorithms</b> (<span class="mono-font text-blue-300">allShortestPaths</span>) to calculate the most probable attack vectors an adversary might take to compromise critical assets. Results below are <b>pre-computed snapshots</b> rendered client-side.</p>
+                        <ul class="text-gray-400 text-[11px] pl-5 space-y-1">
+                            <li><b class="text-blue-300">Entry Point:</b> the adversary's initial foothold (e.g. 'Phishing' or 'T1190').</li>
+                            <li><b class="text-red-400">Target Asset:</b> the ultimate objective (e.g. 'Exfiltration').</li>
+                            <li><b class="text-violet-300">Max Depth:</b> restricts graph hop traversal to prevent exponential bloat.</li>
+                        </ul>
+                    </div>
+                    <div class="grid md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="text-xs text-gray-400 font-semibold">Entry Point</label>
+                            <select class="select-input mt-1" id="ap-entry"></select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 font-semibold">Target</label>
+                            <select class="select-input mt-1" id="ap-target"></select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 font-semibold">Max Path Depth: <span id="ap-depth-val" class="mono-font text-blue-400">5</span></label>
+                            <input type="range" min="1" max="10" value="5" class="w-full mt-3" id="ap-depth">
+                        </div>
+                    </div>
+                    <button class="btn-primary" id="ap-run">⚡ Find Attack Paths</button>
+                </div>
+                <div id="ap-results" class="space-y-4"></div>
+            </section>
+
+            <!-- ========== VIEW: RAG ========== -->
+            <section class="view-section space-y-5" id="view-rag">
+                <div class="glass-panel rounded-2xl p-5">
+                    <div class="bg-violet-950/25 border border-violet-500/30 rounded-xl p-4 mb-4">
+                        <h4 class="text-violet-300 font-bold text-sm flex items-center gap-2 mb-1">🤖 Omni-RAG LLM Engine (Llama3 — response snapshots)</h4>
+                        <p class="text-gray-300 text-xs leading-relaxed mb-2">Interrogate the knowledge graph in natural language. In production this orchestrates a local <b>Llama3</b> context window via Ollama for zero API leakage; here it replays recorded grounded responses with their retrieval context.</p>
+                        <ul class="text-gray-400 text-[11px] pl-5 space-y-1">
+                            <li><b class="text-emerald-400">Hybrid (Vector + Graph):</b> fuses semantic similarity with Cypher topology queries.</li>
+                            <li><b class="text-blue-300">Graph Only:</b> strict relationship traversal around query keywords.</li>
+                            <li><b class="text-amber-300">Vector Only:</b> pure semantic embeddings.</li>
+                        </ul>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mb-4" id="rag-modes">
+                        <button class="tab-btn active" data-mode="Hybrid (Vector + Graph)">🔗 Hybrid (Vector + Graph)</button>
+                        <button class="tab-btn" data-mode="Graph Only">🕸️ Graph Only</button>
+                        <button class="tab-btn" data-mode="Vector Only">🧮 Vector Only</button>
+                    </div>
+                    <div class="rounded-xl border border-blue-900/40 bg-black/30 p-4 space-y-3 overflow-auto" id="chat-log" style="min-height:320px; max-height:560px;">
+                        <div class="chat-msg chat-bot">
+                            <b class="text-violet-300 text-xs">CyberGraph Assistant</b>
+                            <p class="mt-1">Snapshot intelligence online. Try one of the suggested queries below — answers are replayed from recorded Llama3 runs with full retrieval context.</p>
+                            <div class="flex flex-wrap gap-1.5 mt-2" id="chat-suggestions"></div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-4">
+                        <input class="text-input flex-1" id="chat-input" placeholder="e.g. What are the common techniques used by APT29?" autocomplete="off">
+                        <button class="btn-primary" id="chat-send">Send ➤</button>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="text-center text-[11px] text-gray-600 mono-font py-4">
+                CyberGraph_OS · static snapshot build · Neo4j 5.15 / Ollama llama3 required only for live mode (<span class="text-blue-500">main_app.py</span>)
+            </footer>
+        </main>
+    </div>
+
+<script>
+(function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const readJSON = (id) => JSON.parse($(id).textContent);
+
+    // ---------- Mock state ----------
+    const GRAPH = readJSON('mock-graph-data');
+    const STATS = readJSON('mock-graph-stats');
+    const PATHS = readJSON('mock-attack-paths');
+    const RAG = readJSON('mock-rag-responses');
+    const INGEST = readJSON('mock-ingestion');
+    const CYPHER = readJSON('mock-cypher');
+
+    const LABEL_COLORS = { Tactic:'#3B82F6', Technique:'#EF4444', ThreatGroup:'#8B5CF6', Tool:'#10B981', Malware:'#F59E0B', CVE:'#EAB308' };
+    const REL_COLORS = { USES:'#8B5CF6', PART_OF_TACTIC:'#3B82F6', SUBTECHNIQUE_OF:'#F87171', EXECUTES:'#10B981', ENABLES:'#10B981', IMPLEMENTS:'#F59E0B', EXPLOITS:'#EAB308', TARGETS:'#EAB308' };
+    const nodeById = {}; GRAPH.nodes.forEach(n => nodeById[n.id] = n);
+    const adjacency = {}; GRAPH.nodes.forEach(n => adjacency[n.id] = []);
+    GRAPH.links.forEach(l => { adjacency[l.source] && adjacency[l.source].push({ other: l.target, rel: l.label }); adjacency[l.target] && adjacency[l.target].push({ other: l.source, rel: l.label }); });
+
+    // ---------- Navigation ----------
+    document.querySelectorAll('#side-nav .nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#side-nav .nav-item').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+            $('view-' + btn.dataset.view).classList.add('active');
+            if (btn.dataset.view === 'dashboard') window.dispatchEvent(new Event('resize'));
+        });
+    });
+
+    // ---------- HUD / sidebar ----------
+    function countUp(el, target, suffix) {
+        const t0 = performance.now(), dur = 1100;
+        (function step(t) {
+            const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(target * e).toLocaleString() + (suffix || '');
+            if (p < 1) requestAnimationFrame(step);
+        })(t0);
+    }
+    countUp($('hud-nodes'), STATS.node_count);
+    countUp($('hud-rels'), STATS.relationship_count);
+    $('hud-ntypes').textContent = Object.keys(STATS.node_types).length;
+    $('hud-rtypes').textContent = Object.keys(STATS.relationship_types).length;
+    $('sb-nodes').textContent = STATS.node_count.toLocaleString();
+    $('sb-rels').textContent = STATS.relationship_count.toLocaleString();
+    $('sb-meta').innerHTML = 'snapshot: ' + STATS.snapshot_meta.captured_at + '<br>' + STATS.snapshot_meta.neo4j + '<br>' + STATS.snapshot_meta.ollama + '<br>pipeline cumulative: ' + STATS.pipeline_cumulative.node_count.toLocaleString() + ' nodes / ' + STATS.pipeline_cumulative.relationship_count.toLocaleString() + ' rels';
+
+    function distChart(el, data, palette) {
+        const max = Math.max(...Object.values(data));
+        Object.entries(data).forEach(([k, v]) => {
+            const row = document.createElement('div');
+            row.className = 'dist-row';
+            row.innerHTML = '<span class="mono-font text-gray-400 w-32 shrink-0 truncate" title="' + k + '">' + k + '</span>' +
+                '<div class="flex-1"><div class="dist-bar" style="width:0%; background:' + (palette[k] || '#3B82F6') + ';"></div></div>' +
+                '<span class="mono-font text-blue-300 w-8 text-right">' + v + '</span>';
+            el.appendChild(row);
+            requestAnimationFrame(() => requestAnimationFrame(() => { row.querySelector('.dist-bar').style.width = (v / max * 100) + '%'; }));
+        });
+    }
+    distChart($('dist-nodes'), STATS.node_types, LABEL_COLORS);
+    distChart($('dist-rels'), STATS.relationship_types, REL_COLORS);
+
+    // ---------- LLM reasoning traces ----------
+    const TRACES = [
+        '[RETRIEVE] MATCH (g:ThreatGroup)-[:USES]->(t) WHERE g.id = $gid',
+        '[PLAN]    expanding 1-hop neighbourhood around G0016 …',
+        '[EMBED]   query → 4096-dim vector · cosine top-k=10',
+        '[FUSE]    vector score ⊕ graph degree → re-ranked context (4 chunks)',
+        '[GROUND]  APT29 (Cozy Bear) ⟶ USES ⟶ {T1566.002, T1078, S0154}',
+        '[GEN]     llama3 streaming answer · 412 tokens · temp 0.1',
+        '[VERIFY]  all cited technique IDs resolved against snapshot ✓',
+        '[PATH]    allShortestPaths(Phishing ⟶ Exfiltration) = 3 × 5 hops',
+        '[WATCH]   DarkSide & Ryuk converge on T1486 — shared impact motif'
+    ];
+    let traceIdx = 0, traceOps = 0;
+    function pushTrace() {
+        const box = $('llm-traces');
+        const line = document.createElement('div');
+        const item = TRACES[traceIdx % TRACES.length];
+        line.innerHTML = '<span class="text-violet-400">▸</span> <span class="mono-font text-[11px] text-gray-300">' + item + '</span>';
+        line.style.opacity = '0'; line.style.transform = 'translateX(-8px)'; line.style.transition = 'all .4s ease';
+        box.appendChild(line);
+        requestAnimationFrame(() => { line.style.opacity = '1'; line.style.transform = 'none'; });
+        while (box.children.length > 8) box.removeChild(box.firstChild);
+        traceIdx++; $('llm-count').textContent = (++traceOps);
+    }
+    pushTrace(); setInterval(pushTrace, 2600);
+
+    // ---------- 3D graph ----------
+    let graph3d = null, rotating = true;
+    function initGraph3D() {
+        if (graph3d) return;
+        const el = $('graph3d');
+        graph3d = new ThreeForceGraph(el)
+            .graphData({ nodes: GRAPH.nodes.map(n => Object.assign({}, n)), links: GRAPH.links.map(l => Object.assign({}, l)) })
+            .backgroundColor('#050810')
+            .nodeLabel(n => '<div style="background:rgba(10,15,29,.95);border:1px solid rgba(59,130,246,.4);padding:8px 10px;border-radius:8px;font-family:Inter,sans-serif;max-width:280px"><b style="color:#93C5FD">' + n.name + '</b><br><span style="color:#60A5FA;font-family:JetBrains Mono,monospace;font-size:10px">' + n.id + ' · ' + n.label + '</span><br><span style="color:#9CA3AF;font-size:11px">' + (n.description || '') + '</span></div>')
+            .nodeColor(n => LABEL_COLORS[n.label] || '#9CA3AF')
+            .nodeVal(n => 2 + adjacency[n.id].length)
+            .linkColor(l => REL_COLORS[l.label] || '#475569')
+            .linkOpacity(0.55)
+            .linkDirectionalParticles(2)
+            .linkDirectionalParticleSpeed(0.006)
+            .linkDirectionalParticleWidth(1.6)
+            .onNodeClick(n => inspectNode(n));
+        graph3d.d3Force('charge').strength(-250);
+        graph3d.cameraPosition({ z: 620 });
+        setTimeout(() => { if (rotating && graph3d) graph3d.resumeAnimation(); }, 400);
+        // legend
+        const legend = $('g-legend');
+        Object.entries(LABEL_COLORS).forEach(([k, c]) => {
+            const s = document.createElement('span');
+            s.className = 'badge'; s.style.cssText = 'background:' + c + '22;color:' + c + ';border:1px solid ' + c + '55';
+            s.textContent = k; legend.appendChild(s);
+        });
+    }
+    function inspectNode(n) {
+        $('gi-badge').textContent = n.label;
+        $('gi-badge').className = 'badge badge-' + n.label.toLowerCase();
+        $('gi-name').textContent = n.name;
+        $('gi-id').textContent = n.id;
+        $('gi-desc').textContent = n.description || '';
+        const conns = $('gi-conns'); conns.innerHTML = '';
+        adjacency[n.id].forEach(c => {
+            const o = nodeById[c.other];
+            const chip = document.createElement('span');
+            chip.className = 'badge badge-' + o.label.toLowerCase();
+            chip.style.cursor = 'pointer'; chip.title = c.rel;
+            chip.textContent = o.name;
+            chip.onclick = () => inspectNode(o);
+            conns.appendChild(chip);
+        });
+        $('g-inspector').classList.remove('hidden');
+    }
+    $('g-reset').onclick = () => { if (graph3d) graph3d.cameraPosition({ x: 0, y: 0, z: 620 }, { x: 0, y: 0, z: 0 }, 900); };
+    $('g-rotate').onclick = (e) => {
+        rotating = !rotating;
+        e.target.textContent = '◐ Auto-Rotate: ' + (rotating ? 'On' : 'Off');
+        if (graph3d) rotating ? graph3d.resumeAnimation() : graph3d.pauseAnimation();
+    };
+    let g3dTimer = setInterval(() => { if (!graph3d) return; if (rotating) { const a = graph3d.cameraPosition(); a.x = 620 * Math.cos(Date.now() * 0.00008); a.z = 620 * Math.sin(Date.now() * 0.00008); } }, 60);
+    initGraph3D();
+
+    // ---------- Ingestion ----------
+    const ingTabs = document.querySelectorAll('#ing-tabs .tab-btn');
+    ingTabs.forEach(t => t.onclick = () => { ingTabs.forEach(x => x.classList.remove('active')); t.classList.add('active'); document.querySelectorAll('.ing-pane').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== t.dataset.tab)); $('ing-result').classList.add('hidden'); $('ing-log').innerHTML = '<span class="text-gray-600">// pipeline output appears here</span>'; });
+    $('ing-run').onclick = () => {
+        const key = document.querySelector('#ing-tabs .tab-btn.active').dataset.tab;
+        const snap = INGEST[key];
+        const log = $('ing-log'), bar = $('ing-progress'), track = $('ing-progress-track');
+        log.innerHTML = ''; track.style.display = 'block'; bar.style.width = '0%';
+        $('ing-result').classList.add('hidden');
+        $('ing-run').disabled = true;
+        let i = 0;
+        const total = snap.log.length;
+        const tick = setInterval(() => {
+            if (i < total) {
+                const line = document.createElement('div');
+                line.className = 'log-line';
+                line.innerHTML = snap.log[i].replace(/\[([A-Z]+)\]/g, '[<span class="lk">$1</span>]');
+                log.appendChild(line);
+                requestAnimationFrame(() => line.classList.add('show'));
+                bar.style.width = Math.round((i + 1) / total * 100) + '%';
+                i++;
+            } else {
+                clearInterval(tick);
+                const result = Object.assign({}, snap);
+                delete result.log;
+                $('ing-result-json').textContent = JSON.stringify(result, null, 2);
+                $('ing-result').classList.remove('hidden');
+                $('ing-run').disabled = false;
+            }
+        }, 520);
+    };
+
+    // ---------- Explorer ----------
+    function degree(id) { return adjacency[id].length; }
+    function renderExplorer() {
+        const type = $('ex-type').value, q = $('ex-search').value.toLowerCase();
+        const rows = GRAPH.nodes
+            .filter(n => (!type || n.label === type) && (!q || (n.name + ' ' + n.id + ' ' + (n.description || '')).toLowerCase().includes(q)))
+            .map(n => '<tr><td class="mono-font text-blue-300">' + n.id + '</td><td class="text-gray-200 font-medium">' + n.name + '</td><td><span class="badge badge-' + n.label.toLowerCase() + '">' + n.label + '</span></td><td class="text-gray-400 max-w-[420px]">' + (n.description || '') + '</td><td class="mono-font">' + degree(n.id) + '</td></tr>');
+        $('ex-table').querySelector('tbody').innerHTML = rows.join('') || '<tr><td colspan="5" class="text-gray-500">No nodes match the filter.</td></tr>';
+    }
+    $('ex-type').onchange = renderExplorer;
+    $('ex-search').oninput = renderExplorer;
+    renderExplorer();
+
+    // Cypher console
+    const cySel = $('cy-select');
+    CYPHER.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = c.query; cySel.appendChild(o); });
+    function runCypher() {
+        const c = CYPHER[cySel.value];
+        $('cy-current').innerHTML = '<span class="text-gray-500">// ' + c.note + '</span><br>' + c.query;
+        $('cy-table').querySelector('thead').innerHTML = '<tr>' + c.columns.map(col => '<th>' + col + '</th>').join('') + '</tr>';
+        $('cy-table').querySelector('tbody').innerHTML = c.rows.map(r => '<tr>' + r.map((v, i) => i === 0 ? '<td class="mono-font text-blue-300">' + v + '</td>' : '<td>' + v + '</td>').join('') + '</tr>').join('');
+    }
+    $('cy-run').onclick = runCypher;
+    cySel.onchange = runCypher;
+    runCypher();
+
+    // ---------- Attack paths ----------
+    const apEntry = $('ap-entry'), apTarget = $('ap-target');
+    PATHS.forEach(p => {
+        const e1 = document.createElement('option'); e1.value = p.id; e1.textContent = p.entry; apEntry.appendChild(e1);
+        const e2 = document.createElement('option'); e2.value = p.id; e2.textContent = p.target; apTarget.appendChild(e2);
+    });
+    function syncPair(src) { const other = src === apEntry ? apTarget : apEntry; other.value = src.value; }
+    apEntry.onchange = () => syncPair(apEntry);
+    apTarget.onchange = () => syncPair(apTarget);
+    $('ap-depth').oninput = (e) => $('ap-depth-val').textContent = e.target.value;
+
+    $('ap-run').onclick = () => {
+        const analysis = PATHS.find(p => p.id === apEntry.value);
+        const depth = parseInt($('ap-depth').value, 10);
+        const box = $('ap-results'); box.innerHTML = '';
+        const header = document.createElement('div');
+        header.className = 'hud-card !p-4';
+        header.innerHTML = '<div class="flex flex-wrap items-center gap-3"><span class="text-emerald-400 text-sm font-bold">✅ Found ' + analysis.paths.length + ' attack path' + (analysis.paths.length > 1 ? 's' : '') + '</span><span class="badge badge-tactic">' + analysis.entry + ' ⟶ ' + analysis.target + '</span>' +
+            (depth < analysis.min_depth ? '<span class="text-amber-300 text-xs">⚠ depth ' + depth + ' would prune these paths — recorded at depth ' + analysis.min_depth + '</span>' : '<span class="text-gray-500 text-xs mono-font">depth ' + analysis.min_depth + ' · ' + analysis.algorithm + '</span>') + '</div>' +
+            '<div class="mt-2 text-[10px] mono-font text-gray-500 overflow-auto">' + analysis.cypher + '</div>';
+        box.appendChild(header);
+
+        analysis.paths.forEach((path, pi) => {
+            const card = document.createElement('div');
+            card.className = 'path-card';
+            card.innerHTML = '<div class="flex flex-wrap items-center gap-3 mb-3"><span class="text-red-300 font-bold text-xs">PATH ' + (pi + 1) + '</span>' +
+                '<span class="mono-font text-[10px] text-gray-400">' + path.hops + ' hops · cost ' + path.cost.toFixed(1) + ' · risk ' + path.risk + '</span>' +
+                '<div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden max-w-[220px]"><div class="h-full bg-gradient-to-r from-red-500 to-amber-400" style="width:' + (path.risk * 100) + '%"></div></div></div>' +
+                '<div class="flex flex-wrap items-center gap-1.5" id="apn-' + pi + '"></div>';
+            box.appendChild(card);
+            const wrap = card.querySelector('#apn-' + pi);
+            path.names.forEach((name, ni) => {
+                if (ni > 0) {
+                    const edge = document.createElement('div');
+                    edge.className = 'path-edge';
+                    edge.innerHTML = '←' + path.edges[ni - 1] + '→<br><span class="text-gray-600">──</span>';
+                    wrap.appendChild(edge);
+                    setTimeout(() => edge.classList.add('show'), 240 * ni + 160);
+                }
+                const chip = document.createElement('div');
+                const id = path.ids[ni];
+                const label = nodeById[id] ? nodeById[id].label : 'Technique';
+                chip.className = 'path-node';
+                chip.style.cssText = 'background:' + (LABEL_COLORS[label] || '#64748B') + '1f;border-color:' + (LABEL_COLORS[label] || '#64748B') + '77;color:' + (LABEL_COLORS[label] || '#CBD5E1');
+                chip.innerHTML = '<span>' + name + '</span><span class="mono-font text-[9px] opacity-70">' + id + '</span>';
+                wrap.appendChild(chip);
+                setTimeout(() => chip.classList.add('show'), 240 * ni);
+            });
+            setTimeout(() => card.classList.add('show'), 150 * pi);
+        });
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    // ---------- RAG chat ----------
+    let ragMode = 'Hybrid (Vector + Graph)';
+    document.querySelectorAll('#rag-modes .tab-btn').forEach(b => b.onclick = () => { document.querySelectorAll('#rag-modes .tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); ragMode = b.dataset.mode; });
+    const sugg = $('chat-suggestions');
+    RAG.slice(0, 4).forEach(r => {
+        const chip = document.createElement('button');
+        chip.className = 'ctx-chip cursor-pointer hover:brightness-125';
+        chip.textContent = r.q;
+        chip.onclick = () => { $('chat-input').value = r.q; sendQuery(); };
+        sugg.appendChild(chip);
+    });
+
+    function score(query, item) {
+        const q = query.toLowerCase();
+        let s = 0;
+        item.keywords.forEach(k => { if (q.includes(k)) s += 2; });
+        if (q.includes(item.q.toLowerCase())) s += 5;
+        item.q.toLowerCase().split(/\W+/).forEach(w => { if (w.length > 3 && q.includes(w)) s += 1; });
+        return s;
+    }
+    function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+    function sendQuery() {
+        const text = $('chat-input').value.trim();
+        if (!text) return;
+        $('chat-input').value = '';
+        const log = $('chat-log');
+        const user = document.createElement('div');
+        user.className = 'chat-msg chat-user';
+        user.innerHTML = '<b class="text-blue-200 text-xs">You</b><p class="mt-1">' + escapeHtml(text) + '</p><p class="text-[10px] text-blue-300/70 mono-font mt-1">mode: ' + ragMode + '</p>';
+        log.appendChild(user);
+        log.scrollTop = log.scrollHeight;
+
+        let best = null, bestScore = 0;
+        RAG.forEach(r => { const s = score(text, r); if (s > bestScore) { bestScore = s; best = r; } });
+
+        const thinking = document.createElement('div');
+        thinking.className = 'chat-msg chat-bot';
+        thinking.innerHTML = '<b class="text-violet-300 text-xs">CyberGraph Assistant</b><p class="mt-1 text-gray-400 wt-typing-caret" id="chat-thinking">retrieving graph context</p>';
+        log.appendChild(thinking);
+        log.scrollTop = log.scrollHeight;
+
+        const phases = ['retrieving graph context', 'embedding query · cosine top-k', 'fusing vector ⊕ graph context', 'llama3 generating'];
+        let ph = 0;
+        const phTimer = setInterval(() => { ph++; const el = $('chat-thinking'); if (el && phases[ph]) el.textContent = phases[ph]; }, 700);
+
+        setTimeout(() => {
+            clearInterval(phTimer);
+            thinking.remove();
+            const bot = document.createElement('div');
+            bot.className = 'chat-msg chat-bot';
+            const meta = best
+                ? '<span class="mono-font text-[10px] text-gray-500">' + best.mode + ' · llama3:8b · ' + (best.latency_ms / 1000).toFixed(1) + 's · ' + best.eval_count + ' tokens</span>'
+                : '<span class="mono-font text-[10px] text-gray-500">' + ragMode + ' · llama3:8b · 1.2s · 84 tokens</span>';
+            const answerHtml = best ? best.answer :
+                '<h4>Insufficient graph context</h4><p>Based on the current knowledge-graph snapshot I don\'t have enough grounded information about <code>' + escapeHtml(text) + '</code> to answer factually. The recorded snapshot covers APT28 / APT29 / Lazarus / FIN7 / Wizard Spider, Cobalt Strike, Mimikatz, Ryuk, DarkSide, WannaCry and their CVE &amp; TTP links — try one of those entities.</p>';
+            const ctxHtml = best ? '<div class="mt-3 border-t border-slate-700/60 pt-2"><button class="btn-ghost !py-1 !px-2.5 !text-[10px]" onclick="var e=this.parentElement.querySelector(\'pre\');e.style.display=e.style.display===\'none\'?\'block\':\'none\';this.textContent=e.style.display===\'none\'?\'▸ View Retrieved Context\':\'▾ Hide Retrieved Context\'">▸ View Retrieved Context</button><pre class="json-view mt-2" style="display:none">' + escapeHtml(JSON.stringify(best.context, null, 2)) + '</pre><div class="text-[10px] mono-font text-gray-500 mt-1">cypher: ' + escapeHtml(best.cypher) + '</div></div>' : '';
+            bot.innerHTML = '<b class="text-violet-300 text-xs">CyberGraph Assistant</b> ' + meta + '<div class="chat-answer mt-1" id="stream-target"></div>' + ctxHtml;
+            log.appendChild(bot);
+            log.scrollTop = log.scrollHeight;
+
+            // stream answer word by word
+            const target = bot.querySelector('#stream-target');
+            if (!best) { target.innerHTML = answerHtml; return; }
+            // stream by top-level html chunks (split on </...> boundaries)
+            const parts = answerHtml.match(/<[^>]+>[^<]*<\/[^>]+>|<li>[\s\S]*?<\/li>/g) || [answerHtml];
+            let pi = 0;
+            const sTimer = setInterval(() => {
+                if (pi < parts.length) {
+                    target.innerHTML += parts[pi];
+                    log.scrollTop = log.scrollHeight;
+                    pi++;
+                } else { clearInterval(sTimer); }
+            }, 130);
+        }, 2900);
+    }
+    $('chat-send').onclick = sendQuery;
+    $('chat-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendQuery(); });
+
+    /* ================================================================
+       INTERACTIVE WALKTHROUGH PLAYER (GIF-style auto-loop, chapter seek)
+       ================================================================ */
+    const CHAPTERS = [
+        { id: 'boot', title: '① Boot & Snapshot', dur: 7, url: 'cybergraph://dashboard — boot sequence', caption: 'The dashboard boots instantly from an embedded graph snapshot — no Neo4j connection handshake, no model load wait.' },
+        { id: 'ingest', title: '② Ingestion Pipeline', dur: 9, url: 'cybergraph://ingestion — MITRE ATT&CK STIX 2.1', caption: 'Autonomous ingestion replays: MITRE STIX parsing, LLM entity extraction and graph merge — 1,770 nodes / 6,291 relationships recorded.' },
+        { id: 'graph', title: '③ 3D Threat Graph', dur: 11, url: 'cybergraph://visualizer — WebGL force graph', caption: 'Hardware-accelerated 3D exploration of tactics, groups, tools, malware and CVEs. Click any node to inspect its relationships.' },
+        { id: 'paths', title: '④ Attack Path Analysis', dur: 9, url: 'cybergraph://attack-paths — allShortestPaths', caption: 'Dijkstra-style shortest breach paths: Phishing → Cobalt Strike → Exfiltration Over C2 → Exfiltration in 5 hops.' },
+        { id: 'rag', title: '⑤ Omni-RAG Chat', dur: 12, url: 'cybergraph://omni-rag — llama3 grounded answers', caption: 'Natural-language threat intel with source attribution: retrieval context and generated Cypher are attached to every answer.' }
+    ];
+    const TOTAL = CHAPTERS.reduce((a, c) => a + c.dur, 0);
+    let wtPlaying = true, wtChapter = 0, wtStart = performance.now(), wtRAF = null;
+    const screen = $('wt-screen');
+
+    function mountChapter(i) {
+        wtChapter = i; wtStart = performance.now();
+        $('wt-url').textContent = CHAPTERS[i].url;
+        $('wt-caption').textContent = CHAPTERS[i].caption;
+        document.querySelectorAll('#wt-chapters .wt-chapter-pill').forEach((p, pi) => p.classList.toggle('active', pi === i));
+        const c = CHAPTERS[i];
+        screen.innerHTML = '';
+        if (c.id === 'boot') mountBoot(screen);
+        if (c.id === 'ingest') mountIngest(screen);
+        if (c.id === 'graph') mountGraph(screen);
+        if (c.id === 'paths') mountPaths(screen);
+        if (c.id === 'rag') mountRag(screen);
+    }
+
+    // -- ch: boot
+    function mountBoot(el) {
+        el.innerHTML = '<div class="absolute inset-0 p-6 flex flex-col gap-3">' +
+            '<div class="mono-font text-[10px] text-emerald-400/80" id="wbt-log"></div>' +
+            '<div class="grid grid-cols-4 gap-3 mt-auto">' +
+            '<div class="wt-metric"><div class="text-[8px] uppercase tracking-wider text-gray-500">Nodes</div><div class="cyber-font text-blue-400 text-lg" id="wbt-m1">0</div></div>' +
+            '<div class="wt-metric"><div class="text-[8px] uppercase tracking-wider text-gray-500">Rels</div><div class="cyber-font text-blue-400 text-lg" id="wbt-m2">0</div></div>' +
+            '<div class="wt-metric"><div class="text-[8px] uppercase tracking-wider text-gray-500">Node Types</div><div class="cyber-font text-blue-400 text-lg" id="wbt-m3">0</div></div>' +
+            '<div class="wt-metric"><div class="text-[8px] uppercase tracking-wider text-gray-500">Rel Types</div><div class="cyber-font text-blue-400 text-lg" id="wbt-m4">0</div></div></div>' +
+            '<div class="flex items-center gap-2 mt-2"><span class="status-dot pulse-dot bg-emerald-400"></span><span class="mono-font text-[10px] text-emerald-400">SNAPSHOT LOADED · 0 backend calls</span></div></div>';
+        const lines = ['$ streamlit run main_app.py', ' NEO4J SNAPSHOT ......... 36 nodes / 35 rels', ' LLM SNAPSHOT ........... llama3:8b-instruct-q4_K_M', ' RAG CONTEXT ............ 7 recorded exchanges', ' 3D ENGINE .............. WebGL ready'];
+        el._tick = (t) => {
+            const log = el.querySelector('#wbt-log');
+            const n = Math.min(lines.length, Math.floor(t * 7.2));
+            if (log.childElementCount !== n) { log.innerHTML = lines.slice(0, n).map(l => '<div>' + l + '</div>').join(''); }
+            const vals = [STATS.node_count, STATS.relationship_count, Object.keys(STATS.node_types).length, Object.keys(STATS.relationship_types).length];
+            ['wbt-m1', 'wbt-m2', 'wbt-m3', 'wbt-m4'].forEach((id, i) => {
+                const e = el.querySelector('#' + id); if (e) e.textContent = Math.round(vals[i] * Math.min(1, t * 1.4)).toLocaleString();
+            });
+        };
+    }
+
+    // -- ch: ingest
+    function mountIngest(el) {
+        const snap = INGEST.mitre;
+        el.innerHTML = '<div class="absolute inset-0 p-6 flex gap-5">' +
+            '<div class="flex-1 flex flex-col gap-2.5">' +
+            '<div class="flex gap-2">' + ['🎯 MITRE ATT&CK', '📄 PDF', '🎥 YouTube', '🌐 URL'].map((s, i) => '<span class="wt-chapter-pill static !cursor-default ' + (i === 0 ? 'active' : '') + '">' + s + '</span>').join('') + '</div>' +
+            '<div class="wt-metric flex-1 !p-3 overflow-hidden"><div class="text-[8px] uppercase tracking-wider text-gray-500 mb-2">pipeline log</div><div class="mono-font text-[9px] leading-[1.7] text-emerald-300/90" id="wig-log"></div></div>' +
+            '<div class="wt-bar-track"><div class="wt-bar-fill" id="wig-bar"></div></div></div>' +
+            '<div class="w-[38%] flex flex-col gap-2" id="wig-stats"></div></div>';
+        el._tick = (t) => {
+            const n = Math.min(snap.log.length, Math.floor(t * snap.log.length * 1.15));
+            el.querySelector('#wig-log').innerHTML = snap.log.slice(0, n).map(l => '<div>' + l.replace(/\[(\w+)\]/g, '[<span style="color:#60A5FA">$1</span>]') + '</div>').join('');
+            el.querySelector('#wig-bar').style.width = Math.min(100, t * 108) + '%';
+            const stats = [['Nodes created', snap.nodes_created], ['Relationships', snap.relationships_created], ['Tactics', snap.breakdown.Tactic], ['Techniques', snap.breakdown.Technique], ['Groups', snap.breakdown.ThreatGroup], ['Duration', (snap.duration_ms / 1000).toFixed(1) + 's']];
+            const vis = Math.min(stats.length, Math.floor(t * stats.length * 1.15));
+            el.querySelector('#wig-stats').innerHTML = stats.slice(0, vis).map(s => '<div class="wt-metric flex justify-between items-center !py-1.5"><span class="text-[9px] text-gray-400 uppercase tracking-wider">' + s[0] + '</span><span class="mono-font text-[11px] text-blue-300">' + (typeof s[1] === 'number' ? s[1].toLocaleString() : s[1]) + '</span></div>').join('') +
+                (t > 0.93 ? '<div class="wt-metric !py-2 text-center mono-font text-[10px] text-emerald-400 border-emerald-500/40">✅ committed to graph</div>' : '');
+        };
+    }
+
+    // -- ch: graph (2D canvas mini force graph)
+    function mountGraph(el) {
+        el.innerHTML = '<canvas id="wgcv" class="absolute inset-0 w-full h-full"></canvas>' +
+            '<div class="absolute top-3 right-3 w-40"><div class="search-input !text-[10px] !py-1.5" id="wg-search">search: <span id="wg-q"></span><span class="wt-typing-caret"></span></div></div>' +
+            '<div class="absolute bottom-3 left-3 glass-panel !rounded-lg px-3 py-2 mono-font text-[9px] text-gray-400" id="wg-insp">hover a node…</div>';
+        const cv = el.querySelector('#wgcv'), ctx = cv.getContext('2d');
+        const pos = {}; const N = GRAPH.nodes; const R = 240;
+        N.forEach((n, i) => {
+            const a = i / N.length * Math.PI * 2, ring = n.label === 'Tactic' ? 0.45 : (n.label === 'ThreatGroup' ? 0.75 : 1);
+            pos[n.id] = { a, r: R * ring * (0.85 + ((i * 37) % 10) / 30), x: 0, y: 0 };
+        });
+        const qEl = el.querySelector('#wg-q');
+        const query = 'apt29';
+        let frames = 0;
+        el._tick = (t) => {
+            const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+            if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            frames++;
+            const cx = w / 2, cy = h / 2, rot = frames * 0.0016;
+            const typed = query.slice(0, Math.floor(Math.min(1, t * 2.2) * query.length));
+            if (qEl.textContent !== typed) qEl.textContent = typed;
+            const matched = N.filter(n => n.name.toLowerCase().includes(query) || n.id.toLowerCase().includes(query)).map(n => n.id);
+            const pulse = 1 + Math.sin(frames * 0.08) * 0.12;
+            N.forEach(n => {
+                const p = pos[n.id]; const rr = p.r * (1 + Math.sin(frames * 0.003 + p.a * 3) * 0.018);
+                p.x = cx + Math.cos(p.a + rot) * rr; p.y = cy + Math.sin(p.a + rot) * rr * 0.62;
+            });
+            ctx.lineWidth = 0.7;
+            GRAPH.links.forEach(l => {
+                const s = pos[l.source], d = pos[l.target]; if (!s || !d) return;
+                ctx.strokeStyle = (matched.includes(l.source) || matched.includes(l.target)) ? 'rgba(139,92,246,0.85)' : 'rgba(59,130,246,0.18)';
+                if (matched.includes(l.source) || matched.includes(l.target)) ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(d.x, d.y); ctx.stroke(); ctx.lineWidth = 0.7;
+            });
+            N.forEach(n => {
+                const p = pos[n.id]; const isM = matched.includes(n.id);
+                const rad = (n.label === 'Tactic' ? 7 : n.label === 'ThreatGroup' ? 6 : 4.2) * (isM ? pulse * 1.5 : 1);
+                ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+                ctx.fillStyle = isM ? '#A78BFA' : (LABEL_COLORS[n.label] || '#64748B');
+                ctx.globalAlpha = isM ? 1 : 0.8; ctx.fill();
+                if (isM) { ctx.strokeStyle = 'rgba(167,139,250,0.4)'; ctx.lineWidth = 6; ctx.stroke(); ctx.lineWidth = 1; }
+                ctx.globalAlpha = 1;
+                if (isM || n.label === 'Tactic') {
+                    ctx.fillStyle = isM ? '#E9D5FF' : 'rgba(147,197,253,0.55)';
+                    ctx.font = (isM ? '600 9px' : '8px') + ' Inter, sans-serif';
+                    ctx.fillText(n.name.split(' (')[0], p.x + rad + 3, p.y + 3);
+                }
+            });
+            const hovered = matched.length ? nodeById[matched[0]] : null;
+            el.querySelector('#wg-insp').innerHTML = hovered
+                ? '<b style="color:#C4B5FD">' + hovered.name + '</b> <span style="color:#60A5FA">(' + hovered.id + ' · ' + hovered.label + ')</span> — ' + adjacency[hovered.id].length + ' relationships'
+                : 'hover a node…';
+        };
+    }
+
+    // -- ch: paths
+    function mountPaths(el) {
+        const path = PATHS[0].paths[0];
+        el.innerHTML = '<div class="absolute inset-0 p-6 flex flex-col gap-4">' +
+            '<div class="flex gap-3 items-center">' +
+            '<div class="wt-metric flex-1 !py-2"><span class="text-[8px] uppercase text-gray-500">Entry</span><div class="mono-font text-[11px] text-blue-300" id="wp-e"></div></div>' +
+            '<span class="text-red-400">⟶</span>' +
+            '<div class="wt-metric flex-1 !py-2"><span class="text-[8px] uppercase text-gray-500">Target</span><div class="mono-font text-[11px] text-red-300" id="wp-t"></div></div>' +
+            '<div class="wt-metric !py-2"><span class="text-[8px] uppercase text-gray-500">Depth</span><div class="mono-font text-[11px] text-violet-300">5</div></div></div>' +
+            '<div class="wt-metric flex-1 flex items-center"><div class="flex flex-wrap items-center gap-1.5" id="wp-chain"></div></div>' +
+            '<div class="mono-font text-[9px] text-gray-500" id="wp-meta"></div></div>';
+        path.names.forEach((name, ni) => {
+            if (ni > 0) {
+                const e = document.createElement('span'); e.className = 'wt-arrow'; e.textContent = '→';
+                el.querySelector('#wp-chain').appendChild(e);
+            }
+            const n = document.createElement('span');
+            n.className = 'wt-path-chip';
+            n.textContent = name;
+            el.querySelector('#wp-chain').appendChild(n);
+        });
+        el._tick = (t) => {
+            el.querySelector('#wp-e').textContent = t > 0.12 ? 'Phishing (T1566)' : '';
+            el.querySelector('#wp-t').textContent = t > 0.2 ? 'Exfiltration (TA0010)' : '';
+            const chips = el.querySelectorAll('#wp-chain .wt-path-chip');
+            const arrows = el.querySelectorAll('#wp-chain .wt-arrow');
+            const visN = Math.floor(t * 1.25 * chips.length);
+            chips.forEach((c, i) => c.classList.toggle('show', i < visN));
+            arrows.forEach((a, i) => a.classList.toggle('show', i < visN - 1));
+            const done = Math.min(path.hops, Math.floor(t * 1.25 * path.hops));
+            el.querySelector('#wp-meta').textContent = t > 0.85
+                ? '✅ 3 shortest paths found · risk 0.86 · interdict Cobalt Strike to collapse all minimum routes'
+                : 'traversing graph… ' + done + '/' + path.hops + ' hops';
+        };
+    }
+
+    // -- ch: rag
+    function mountRag(el) {
+        el.innerHTML = '<div class="absolute inset-0 p-6 flex flex-col gap-3">' +
+            '<div class="flex gap-1.5">' + ['🔗 Hybrid', '🕸️ Graph', '🧮 Vector'].map((s, i) => '<span class="wt-chapter-pill static !cursor-default ' + (i === 0 ? 'active' : '') + ' !text-[9px] !py-1">' + s + '</span>').join('') + '</div>' +
+            '<div class="chat-msg chat-user !max-w-[75%] !text-[11px] !py-2" id="wr-q"><b class="text-blue-200 text-[10px]">You</b><br><span id="wr-qtxt"></span><span class="wt-typing-caret"></span></div>' +
+            '<div class="chat-msg chat-bot !max-w-[85%] !text-[11px] !py-2"><b class="text-violet-300 text-[10px]">CyberGraph Assistant</b> <span class="mono-font text-[8px] text-gray-500">Hybrid · 7.4s · 412 tok</span><br><span id="wr-a"></span>' +
+            '<div class="flex flex-wrap gap-1 mt-2" id="wr-ctx"></div></div></div>';
+        const q = 'What are the common techniques used by APT29?';
+        const ansLines = ['APT29 (Cozy Bear) [G0016] is linked to 3 entities:', '→ Spearphishing Link (T1566.002) — credential portals', '→ Valid Accounts (T1078) — persistence & priv-esc', '→ Cobalt Strike (S0154) — post-exploitation staging', 'Chain: Spearphishing Link → Valid Accounts → Cobalt Strike'];
+        const ctxs = ['ctx: APT29 USES T1566.002 · 0.98', 'ctx: APT29 USES T1078 · 0.95', 'ctx: APT29 USES S0154 · 0.93', 'cypher: MATCH (g {id:\'G0016\'})-[:USES]->(t)'];
+        el._tick = (t) => {
+            const qt = Math.floor(Math.min(1, t / 0.38) * q.length);
+            el.querySelector('#wr-qtxt').textContent = q.slice(0, qt);
+            const caret = el.querySelector('#wr-q .wt-typing-caret');
+            if (t > 0.38 && caret) caret.remove();
+            const aStart = 0.48;
+            const lines = Math.floor(Math.max(0, (t - aStart) / (1 - aStart)) * ansLines.length * 1.05);
+            el.querySelector('#wr-a').innerHTML = ansLines.slice(0, Math.min(lines, ansLines.length)).map(l => '<div>' + l + '</div>').join('');
+            const ctxN = t > 0.8 ? Math.min(ctxs.length, Math.floor((t - 0.8) / 0.2 * ctxs.length) + 1) : 0;
+            el.querySelector('#wr-ctx').innerHTML = ctxs.slice(0, ctxN).map(c => '<span class="ctx-chip !text-[8px]">' + c + '</span>').join('');
+        };
+    }
+
+    // -- player engine
+    function fmt(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+    function loop(now) {
+        const c = CHAPTERS[wtChapter];
+        let t = (now - wtStart) / (c.dur * 1000);
+        if (t >= 1) {
+            if (wtChapter < CHAPTERS.length - 1) { mountChapter(wtChapter + 1); }
+            else { mountChapter(0); } // GIF-style loop
+        }
+        const cur = CHAPTERS[wtChapter];
+        t = Math.min(1, (performance.now() - wtStart) / (cur.dur * 1000));
+        if (wtPlaying && screen.firstChild && screen.firstChild._tick) { try { screen.firstChild._tick(t); } catch (err) { /* keep player alive */ } }
+        let before = 0; for (let i = 0; i < wtChapter; i++) before += CHAPTERS[i].dur;
+        const elapsed = before + t * cur.dur;
+        $('wt-progress-fill').style.width = (elapsed / TOTAL * 100) + '%';
+        $('wt-time').textContent = fmt(elapsed) + ' / ' + fmt(TOTAL);
+        wtRAF = requestAnimationFrame(loop);
+    }
+    CHAPTERS.forEach((c, i) => {
+        const pill = document.createElement('button');
+        pill.className = 'wt-chapter-pill'; pill.textContent = c.title;
+        pill.onclick = () => mountChapter(i);
+        $('wt-chapters').appendChild(pill);
+    });
+    $('wt-progress').onclick = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const frac = (e.clientX - rect.left) / rect.width, target = frac * TOTAL;
+        let acc = 0;
+        for (let i = 0; i < CHAPTERS.length; i++) {
+            if (target < acc + CHAPTERS[i].dur) { mountChapter(i); const into = (target - acc) / CHAPTERS[i].dur; wtStart = performance.now() - into * CHAPTERS[i].dur * 1000; break; }
+            acc += CHAPTERS[i].dur;
+        }
+    };
+    $('wt-play').onclick = () => {
+        wtPlaying = !wtPlaying;
+        $('wt-play').textContent = wtPlaying ? '⏸ Pause' : '▶ Play';
+        if (!wtPlaying) { cancelAnimationFrame(wtRAF); wtRAF = null; } else { wtRAF = requestAnimationFrame(loop); }
+    };
+    $('wt-restart').onclick = () => { mountChapter(0); };
+    document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('wt-play').click(); }
+    });
+    mountChapter(0);
+    wtRAF = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

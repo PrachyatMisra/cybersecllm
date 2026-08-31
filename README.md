@@ -62,6 +62,24 @@ flowchart TD
 
 ---
 
+## 📺 Instant Static Demo (No Backend Required)
+
+Running Neo4j plus a local Ollama model continuously is resource-intensive, so the repository also ships a **fully client-side snapshot build** of the command center:
+
+- **[`dashboard.html`](dashboard.html)** — a static dashboard that hard-codes pre-captured graph data and LLM response snapshots directly into frontend state. It loads instantly in any browser (or via GitHub Pages) with **zero backend calls** — no active Neo4j or Ollama servers required. All five operator views are functional:
+  - 🌐 **3D Live Dashboard** — HUD metrics, graph composition charts, an animated LLM reasoning trace, and the WebGL force-directed threat graph with click-to-inspect node details.
+  - 📥 **Data Ingestion** — replayed MITRE STIX / PDF / YouTube / web-advisory pipeline runs with animated logs and `st.json`-style result snapshots.
+  - 🔍 **Knowledge Explorer** — client-side search over the embedded snapshot plus a Cypher console serving recorded result sets.
+  - 🎯 **Attack Path Analysis** — pre-computed `allShortestPaths` routes rendered as animated hop chains with hop count, cost, and risk scoring.
+  - 🤖 **Omni-RAG Intelligence** — grounded Llama3 answers replayed with streaming text, per-answer retrieval context, and the generated Cypher.
+- An **interactive video/GIF walkthrough** sits directly on the dashboard's main page — an auto-looping, chapter-seekable demo player rendered entirely in CSS/JS.
+
+![Static dashboard walkthrough](assets/dashboard_walkthrough.gif)
+
+> Snapshot provenance: curated MITRE ATT&CK Enterprise extract (36 nodes / 35 relationships), Neo4j `5.15.0-community`, `llama3:8b-instruct-q4_K_M` via Ollama. The live Streamlit application (`main_app.py`) remains the primary interface when the full stack is running.
+
+---
+
 ## 📋 Prerequisites
 
 - **Python**: 3.9 or higher
@@ -128,6 +146,7 @@ The hardware-accelerated 3D threat visualizer can be launched standalone directl
 
 1. Open `index.html` (or `advanced_gui.html`) in a modern browser.
 2. The visualizer loads pre-packaged curated MITRE graph data (`graph_data_3d.json`) showcasing real adversary relationships, tactics, tools, and vulnerabilities.
+3. Use the **Open Static Demo Dashboard** button in the side panel to jump straight to the full snapshot-powered dashboard (`dashboard.html`).
 
 ---
 
